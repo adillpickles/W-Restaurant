@@ -205,3 +205,48 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+
+# ==== FRONTEND (Node / React / Next / etc.) ====
+
+# Node dependencies (any node_modules folder anywhere)
+node_modules/
+
+# Build outputs & caches (common frontend tools)
+dist/
+build/
+.next/
+.out/
+.cache/
+.turbo/
+.vite/
+coverage/
+
+# If your frontend is in a 'frontend' folder, these are redundant but explicit:
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.next/
+frontend/.cache/
+frontend/.turbo/
+frontend/.vite/
+frontend/coverage/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Env files (don't commit secrets)
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+frontend/.env
+frontend/.env.local
+frontend/.env.development
+frontend/.env.production
+frontend/.env.test
