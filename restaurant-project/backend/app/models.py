@@ -1,0 +1,141 @@
+from datetime import datetime
+from . import db
+from werkzeug.security import generate_password_hash, check_password_hash
+
+# Association Table for Many-to-Many relationship between Orders and Dishes
+order_items = db.Table('order_items',
+    db.Column('order_id', db.Integer, db.ForeignKey('orders.id'), primary_key=True),
+    db.Column('dish_id', db.Integer, db.ForeignKey('dishes.id'), primary_key=True),
+    db.Column('quantity', db.Integer, default=1)
+)
+
+class User(db.Model):
+    __tablename__ = 'users'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(64), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(128))
+    
+    # Role: 'visitor', 'customer', 'vip', 'manager', 'chef', 'delivery'
+    role = db.Column(db.String(20), default='visitor')
+    
+    # [cite_start]Financials [cite: 19]
+    wallet_balance = db.Column(db.Float, default=0.0)
+    
+    # [cite_start]VIP Logic Tracking [cite: 22]
+    total_spent = db.Column(db.Float, default=0.0)
+    vip_orders_count = db.Column(db.Integer, default=0) # For "Free delivery every 3rd order"
+    
+    # [cite_start]Reputation System [cite: 4]
+    warnings = db.Column(db.Integer, default=0) # 3 warnings = Deregistered
+    is_blacklisted = db.Column(db.Boolean, default=False)
+    
+    # [cite_start]HR / Employee Specifics [cite: 70]
+    salary = db.Column(db.Float, default=0.0)
+    demotion_count = db.Column(db.Integer, default=0) # Fired if hits 2
+    avg_rating = db.Column(db.Float, default=5.0) # For Chefs/Drivers
+    
+    # Relationships
+    orders = db.relationship('Order', backref='customer', lazy='dynamic', foreign_keys='Order.customer_id')
+    complaints_filed = db.relationship('Complaint', backref='filer', lazy='dynamic', foreign_keys='Complaint.filer_id')
+    complaints_received = db.relationship('Complaint', backref='target', lazy='dynamic', foreign_keys='Complaint.target_id')
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+    
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+class Dish(db.Model):
+    __tablename__ = 'dishes'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text) # AI Generated description
+    ingredients = db.Column(db.String(200)) # Input for AI
+    price = db.Column(db.Float, nullable=False)
+    image_url = db.Column(db.String(255))
+    
+    # Chef Management
+    chef_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    is_active = db.Column(db.Boolean, default=True) # Soft delete
+    
+    # [cite_start]Ratings [cite: 9]
+    rating_sum = db.Column(db.Float, default=0.0)
+    rating_count = db.Column(db.Integer, default=0)
+    
+    @property
+    def average_rating(self):
+        return self.rating_sum / self.rating_count if self.rating_count > 0 else 0
+
+class Order(db.Model):
+    __tablename__ = 'orders'
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    
+    # Status Workflow: PENDING -> BIDDING -> ASSIGNED -> ON_ROUTE -> DELIVERED -> COMPLETED
+    status = db.Column(db.String(20), default='PENDING') 
+    
+    total_amount = db.Column(db.Float)
+    delivery_address = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # VIP Perks Used
+    discount_applied = db.Column(db.Float, default=0.0)
+    is_free_delivery = db.Column(db.Boolean, default=False)
+    
+    # Delivery Info
+    delivery_person_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    winning_bid_amount = db.Column(db.Float, default=0.0)
+    
+    # [cite_start]Manager Override Memo [cite: 28]
+    manager_memo = db.Column(db.String(200)) 
+    
+    # Items
+    items = db.relationship('Dish', secondary=order_items, backref=db.backref('in_orders', lazy='dynamic'))
+    bids = db.relationship('Bid', backref='order', lazy='dynamic', cascade="all, delete-orphan")
+
+class Bid(db.Model):
+    __tablename__ = 'bids'
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'))
+    delivery_person_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    amount = db.Column(db.Float, nullable=False)
+    status = db.Column(db.String(20), default='PENDING') # PENDING, ACCEPTED, REJECTED
+
+class Complaint(db.Model):
+    __tablename__ = 'complaints'
+    id = db.Column(db.Integer, primary_key=True)
+    filer_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    target_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    description = db.Column(db.Text)
+    
+    # [cite_start]Logic: VIP complaints count x2 weight [cite: 36]
+    weight = db.Column(db.Integer, default=1) 
+    status = db.Column(db.String(20), default='OPEN') # OPEN, DISPUTED, UPHELD, DISMISSED
+    is_disputed = db.Column(db.Boolean, default=False)
+    dispute_text = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class ForumThread(db.Model):
+    __tablename__ = 'threads'
+    id = db.Column(db.Integer, primary_key=True)
+    author_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    title = db.Column(db.String(100))
+    body = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Moderation
+    is_locked = db.Column(db.Boolean, default=False)
+    
+    author = db.relationship('User', backref='threads')
+    comments = db.relationship('ForumComment', backref='thread', lazy='dynamic')
+
+class ForumComment(db.Model):
+    __tablename__ = 'comments'
+    id = db.Column(db.Integer, primary_key=True)
+    thread_id = db.Column(db.Integer, db.ForeignKey('threads.id'))
+    author_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    body = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    author = db.relationship('User', backref='comments')

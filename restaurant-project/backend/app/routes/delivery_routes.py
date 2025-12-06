@@ -1,0 +1,91 @@
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt_identity
+from app.models import db, User, Order, Bid
+
+delivery_bp = Blueprint('delivery', __name__)
+
+@delivery_bp.route('/available', methods=['GET'])
+@jwt_required()
+def get_available_orders():
+    """
+    Get all orders that are currently waiting for bids.
+    """
+    current_user = get_jwt_identity()
+    if current_user['role'] != 'delivery':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    # Find orders in 'BIDDING' status
+    orders = Order.query.filter_by(status='BIDDING').all()
+    
+    return jsonify([{
+        'id': o.id,
+        'address': o.delivery_address,
+        'total': o.total_amount,
+        'customer': o.customer.username,
+        'date': o.created_at.strftime('%Y-%m-%d %H:%M')
+    } for o in orders])
+
+@delivery_bp.route('/bid', methods=['POST'])
+@jwt_required()
+def submit_bid():
+    """
+    Driver submits a price to deliver an order[cite: 1376].
+    """
+    current_user = get_jwt_identity()
+    if current_user['role'] != 'delivery':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    data = request.json
+    order_id = data.get('order_id')
+    amount = data.get('amount')
+    
+    # Check if order is still open
+    order = Order.query.get(order_id)
+    if not order or order.status != 'BIDDING':
+        return jsonify({'error': 'Order not available for bidding.'}), 400
+        
+    # Create Bid
+    new_bid = Bid(order_id=order_id, delivery_person_id=current_user['id'], amount=float(amount))
+    db.session.add(new_bid)
+    db.session.commit()
+    
+    return jsonify({'message': 'Bid submitted successfully. Waiting for Manager approval.'}), 201
+
+@delivery_bp.route('/my_deliveries', methods=['GET'])
+@jwt_required()
+def my_deliveries():
+    """
+    Get active deliveries assigned to this driver.
+    """
+    current_user_id = get_jwt_identity()['id']
+    orders = Order.query.filter_by(delivery_person_id=current_user_id).all()
+    
+    return jsonify([{
+        'id': o.id,
+        'address': o.delivery_address,
+        'status': o.status,
+        'pay': o.winning_bid_amount
+    } for o in orders])
+
+@delivery_bp.route('/update_status', methods=['POST'])
+@jwt_required()
+def update_status():
+    """
+    Workflow: ASSIGNED -> ON_ROUTE -> DELIVERED.
+    """
+    data = request.json
+    order = Order.query.get(data['order_id'])
+    new_status = data['status']
+    
+    # Validation
+    valid_flow = {
+        'ASSIGNED': 'ON_ROUTE',
+        'ON_ROUTE': 'DELIVERED'
+    }
+    
+    if order.status in valid_flow and valid_flow[order.status] == new_status:
+        order.status = new_status
+        db.session.commit()
+        return jsonify({'message': f'Order status updated to {new_status}'})
+    
+    return jsonify({'error': 'Invalid status transition'}), 400

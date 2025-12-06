@@ -1,0 +1,41 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import AIChatWidget from '../components/AIChatWidget';
+
+const Landing = () => {
+  return (
+    <div className="min-h-screen bg-restaurant-bg bg-cover bg-fixed flex flex-col items-center justify-center relative">
+      {/* Dark Overlay for readability */}
+      <div className="absolute inset-0 bg-black/40 z-0"></div>
+
+      <div className="z-10 text-center text-white space-y-6 p-4">
+        <h1 className="text-6xl font-bold tracking-tight drop-shadow-lg">
+          W Restaurant
+        </h1>
+        <p className="text-xl font-light max-w-2xl mx-auto drop-shadow-md">
+          Experience the future of dining. AI-curated menus, seamless delivery, and a community-driven culinary journey.
+        </p>
+
+        <div className="flex gap-4 justify-center mt-8">
+          <Link 
+            to="/login" 
+            className="bg-primary-red hover:bg-red-700 text-white px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg"
+          >
+            Log In
+          </Link>
+          <Link 
+            to="/register" 
+            className="bg-glass-white hover:bg-white text-gray-900 px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg backdrop-blur-sm"
+          >
+            Register Now
+          </Link>
+        </div>
+      </div>
+
+      {/* Floating AI Chat for Visitors */}
+      <AIChatWidget />
+    </div>
+  );
+};
+
+export default Landing;

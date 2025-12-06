@@ -1,0 +1,70 @@
+import React from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+
+const Navbar = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = JSON.parse(localStorage.getItem('user'));
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
+
+  // Don't show Navbar on Login/Register pages for a cleaner look
+  if (location.pathname === '/login' || location.pathname === '/register') {
+    return null;
+  }
+
+  return (
+    <nav className="bg-glass-white backdrop-blur-md border-b border-white/20 sticky top-0 z-50 px-6 py-4 flex justify-between items-center shadow-sm">
+      <Link to="/" className="text-2xl font-bold text-gray-800 tracking-tight">
+        W Restaurant
+      </Link>
+
+      <div className="flex gap-6 items-center">
+        {!user ? (
+          // Visitor Links
+          <>
+            <Link to="/" className="hover:text-primary-red transition">Home</Link>
+            <Link to="/login" className="bg-primary-red text-white px-5 py-2 rounded-full font-semibold hover:bg-red-700 transition">
+              Log In
+            </Link>
+          </>
+        ) : (
+          // Logged In Links
+          <>
+            {/* Customer/VIP Links */}
+            {(user.role === 'customer' || user.role === 'vip') && (
+              <>
+                <Link to="/customer" className="hover:text-primary-red">Dashboard</Link>
+                <Link to="/customer/menu" className="hover:text-primary-red">Menu</Link>
+                <Link to="/customer/wallet" className="hover:text-primary-red">Wallet: ${user.wallet?.toFixed(2) || '0.00'}</Link>
+                <Link to="/customer/forum" className="hover:text-primary-red">Forum</Link>
+              </>
+            )}
+
+            {/* Staff Links */}
+            {user.role === 'manager' && <span className="font-bold text-primary-red">Manager Portal</span>}
+            {user.role === 'chef' && <span className="font-bold text-primary-red">Chef Portal</span>}
+            {user.role === 'delivery' && <span className="font-bold text-primary-red">Driver Portal</span>}
+
+            <div className="h-6 w-px bg-gray-300 mx-2"></div>
+            
+            <div className="flex flex-col items-end">
+                <span className="text-sm font-semibold">{user.username}</span>
+                <span className="text-xs text-gray-500 uppercase">{user.role}</span>
+            </div>
+
+            <button onClick={handleLogout} className="text-red-600 font-bold hover:underline">
+              Logout
+            </button>
+          </>
+        )}
+      </div>
+    </nav>
+  );
+};
+
+export default Navbar;

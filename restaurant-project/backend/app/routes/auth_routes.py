@@ -1,0 +1,64 @@
+from flask import Blueprint, request, jsonify
+from app.models import db, User
+from flask_jwt_extended import create_access_token
+
+auth_bp = Blueprint('auth', __name__)
+
+@auth_bp.route('/register', methods=['POST'])
+def register():
+    data = request.json
+    
+    # 1. Blacklist Check [cite: 1001]
+    # In a real system, we'd check by email/phone even if deleted. 
+    # Here, we check if an existing record is flagged.
+    existing = User.query.filter_by(email=data['email']).first()
+    if existing and existing.is_blacklisted:
+         return jsonify({'error': 'Registration denied: You are on the blacklist.'}), 403
+         
+    if existing:
+        return jsonify({'error': 'Email already in use.'}), 400
+
+    # 2. Create User
+    # Default role is 'visitor' or 'customer' pending approval. 
+    # For this project, we auto-approve customers to speed up testing.
+    new_user = User(username=data['username'], email=data['email'], role='customer')
+    new_user.set_password(data['password'])
+    
+    db.session.add(new_user)
+    db.session.commit()
+    
+    return jsonify({'message': 'Registration successful! You may now log in.'}), 201
+
+@auth_bp.route('/login', methods=['POST'])
+def login():
+    data = request.json
+    user = User.query.filter_by(email=data['email']).first()
+    
+    if not user or not user.check_password(data['password']):
+        return jsonify({'error': 'Invalid credentials'}), 401
+        
+    # 3. Check Blacklist/Fired Status
+    if user.is_blacklisted:
+        return jsonify({'error': 'Your account has been terminated/blacklisted.'}), 403
+
+    # 4. Check Deregistration (3 Warnings) [cite: 996]
+    if user.role in ['customer', 'vip'] and user.warnings >= 3:
+        user.is_blacklisted = True
+        user.role = 'deregistered'
+        db.session.commit()
+        return jsonify({'error': 'Account deregistered due to 3 active warnings.'}), 403
+
+    # Generate Token
+    token = create_access_token(identity={'id': user.id, 'role': user.role, 'username': user.username})
+    
+    return jsonify({
+        'token': token,
+        'user': {
+            'id': user.id,
+            'role': user.role,
+            'username': user.username,
+            'wallet': user.wallet_balance,
+            'warnings': user.warnings,
+            'vip_status': user.role == 'vip'
+        }
+    })
