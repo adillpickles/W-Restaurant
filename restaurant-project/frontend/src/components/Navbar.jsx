@@ -1,10 +1,29 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+
+// Navbar component displays navigation links based on user role and login status.
+// It listens for changes in localStorage to keep the user state up-to-date across tabs and after wallet updates.
 
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem('user'));
+  // Use state for user and keep it synced with localStorage
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
+
+  // Listen for localStorage changes (cross-tab and same-tab)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setUser(JSON.parse(localStorage.getItem('user')));
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    const interval = setInterval(handleStorageChange, 1000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');

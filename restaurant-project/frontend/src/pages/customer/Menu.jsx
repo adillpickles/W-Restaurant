@@ -1,22 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api';
 
+// Image component with fallback for missing or error images
+const ImageWithFallback = ({ src, alt, className }) => {
+    const [imgSrc, setImgSrc] = useState(src || 'https://placehold.co/500x300/e2e8f0/64748b?text=No+Image');
+    return (
+        <img 
+            src={imgSrc} 
+            alt={alt} 
+            className={className}
+            onError={() => setImgSrc('https://placehold.co/500x300/e2e8f0/64748b?text=Image+Error')}
+        />
+    );
+};
+
 const Menu = () => {
   const [dishes, setDishes] = useState([]);
   const [cart, setCart] = useState([]);
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
-  const [aiDesc, setAiDesc] = useState({}); // Cache for AI descriptions
+  const [loading, setLoading] = useState(true);
 
-  // Fetch Menu (Using Staff route logic for now or seeded data)
   useEffect(() => {
-    // Mocking the fetch for demo stability, or use api.get('/staff/my_menu') if Chef is set up
-    // In a real scenario, you'd have a public /api/menu route. 
-    // We will use the seeded data IDs.
-    setDishes([
-      { id: 1, name: 'Spicy Truffle Pasta', price: 22.50, description: 'Hand-crafted tagliatelle tossed in an aromatic black truffle infusion.', image: 'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?auto=format&fit=crop&w=500&q=60' },
-      { id: 2, name: 'Gourmet Gold Burger', price: 18.00, description: 'Wagyu beef patty with caramelized onions and 24k gold leaf.', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=60' },
-      { id: 3, name: 'Burnt Toast', price: 50.00, description: 'Literally just burnt bread.', image: 'https://images.unsplash.com/photo-1584776296906-6af761f60ca4?auto=format&fit=crop&w=500&q=60' }
-    ]);
+    const fetchMenu = async () => {
+      try {
+        const res = await api.get('/orders/menu');
+        setDishes(res.data);
+      } catch (err) {
+        console.error('Failed to load menu');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchMenu();
   }, []);
 
   const addToCart = (dish) => {
@@ -34,19 +49,13 @@ const Menu = () => {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
       alert(`Success! Order #${res.data.order_id} placed.`);
       setCart([]);
-      
-      // Update User Wallet in LocalStorage
       const updatedUser = { ...user, wallet: res.data.new_balance };
       if (res.data.vip_status) updatedUser.role = 'vip';
       localStorage.setItem('user', JSON.stringify(updatedUser));
       setUser(updatedUser);
-
     } catch (err) {
       if (err.response?.data?.warning_issued) {
-        // RECKLESS WARNING ALERT
         alert(`❌ ORDER REJECTED: ${err.response.data.error}\n\n⚠️ You have received a WARNING for reckless ordering.\nTotal Warnings: ${err.response.data.current_warnings}`);
-        
-        // Update warnings locally
         const updatedUser = { ...user, warnings: err.response.data.current_warnings };
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
@@ -62,78 +71,78 @@ const Menu = () => {
 
   return (
     <div className="p-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
-      {/* Menu Grid */}
-      <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {dishes.map(dish => (
-          <div key={dish.id} className="bg-white rounded-xl shadow overflow-hidden hover:shadow-lg transition">
-            <img src={dish.image} alt={dish.name} className="w-full h-48 object-cover" />
-            <div className="p-4">
-              <div className="flex justify-between items-start">
-                <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
-                <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
+      {loading ? (
+        <p className="text-center text-gray-500">Loading menu...</p>
+      ) : (
+        <>
+          <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+            {dishes.map(dish => (
+              <div key={dish.id} className="bg-white rounded-xl shadow overflow-hidden hover:shadow-lg transition">
+                <ImageWithFallback src={dish.image_url} alt={dish.name} className="w-full h-48 object-cover" />
+                <div className="p-4">
+                  <div className="flex justify-between items-start">
+                    <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
+                    <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
+                  </div>
+                  <p className="text-gray-500 mt-2 text-sm">{dish.description}</p>
+                  <button 
+                    onClick={() => addToCart(dish)}
+                    className="mt-4 w-full bg-primary-red text-white py-2 rounded-lg font-bold hover:bg-red-700 transition"
+                  >
+                    Add to Cart
+                  </button>
+                </div>
               </div>
-              <p className="text-gray-500 mt-2 text-sm">{dish.description}</p>
-              <button 
-                onClick={() => addToCart(dish)}
-                className="mt-4 w-full bg-primary-red text-white py-2 rounded-lg font-bold hover:bg-red-700 transition"
-              >
-                Add to Cart
-              </button>
-            </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Cart Sidebar */}
-      <div className="bg-glass-white backdrop-blur-md rounded-xl shadow-xl border border-white/40 p-6 h-fit sticky top-24">
-        <h2 className="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Your Order</h2>
-        
-        {cart.length === 0 ? (
-          <p className="text-gray-500 italic">Your cart is empty.</p>
-        ) : (
-          <div className="space-y-4">
-            <div className="max-h-60 overflow-y-auto space-y-2">
-              {cart.map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center text-sm">
-                  <span>{item.name}</span>
-                  <div className="flex items-center gap-3">
-                    <span>${item.price}</span>
-                    <button onClick={() => removeFromCart(idx)} className="text-red-500 hover:text-red-700">✕</button>
+          <div className="bg-glass-white backdrop-blur-md rounded-xl shadow-xl border border-white/40 p-6 h-fit sticky top-24">
+            <h2 className="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Your Order</h2>
+            {cart.length === 0 ? (
+              <p className="text-gray-500 italic">Your cart is empty.</p>
+            ) : (
+              <div className="space-y-4">
+                <div className="max-h-60 overflow-y-auto space-y-2">
+                  {cart.map((item, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-sm">
+                      <span>{item.name}</span>
+                      <div className="flex items-center gap-3">
+                        <span>${item.price}</span>
+                        <button onClick={() => removeFromCart(idx)} className="text-red-500 hover:text-red-700">✕</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t pt-4 space-y-2">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Subtotal</span>
+                    <span>${subtotal.toFixed(2)}</span>
+                  </div>
+                  {user.role === 'vip' && (
+                    <div className="flex justify-between text-green-600 font-bold">
+                      <span>VIP Discount (5%)</span>
+                      <span>-${discount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-xl font-bold text-gray-900 pt-2 border-t">
+                    <span>Total</span>
+                    <span>${total.toFixed(2)}</span>
                   </div>
                 </div>
-              ))}
-            </div>
-
-            <div className="border-t pt-4 space-y-2">
-              <div className="flex justify-between text-gray-600">
-                <span>Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
+                <button 
+                  onClick={placeOrder}
+                  className={`w-full py-3 rounded-lg font-bold text-white transition shadow-lg ${user.wallet < total ? 'bg-red-500 hover:bg-red-600 animate-pulse' : 'bg-green-600 hover:bg-green-700'}`}
+                >
+                  {user.wallet < total ? `Place Order (⚠️ Risky: Insufficient Funds)` : 'Place Order'}
+                </button>
+                <p className="text-xs text-center text-gray-500 mt-2">
+                  Available Wallet Balance: ${user.wallet.toFixed(2)}
+                </p>
               </div>
-              {user.role === 'vip' && (
-                <div className="flex justify-between text-green-600 font-bold">
-                  <span>VIP Discount (5%)</span>
-                  <span>-${discount.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-xl font-bold text-gray-900 pt-2 border-t">
-                <span>Total</span>
-                <span>${total.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <button 
-              onClick={placeOrder}
-              className={`w-full py-3 rounded-lg font-bold text-white transition shadow-lg ${user.wallet < total ? 'bg-red-500 hover:bg-red-600 animate-pulse' : 'bg-green-600 hover:bg-green-700'}`}
-            >
-              {user.wallet < total ? `Place Order (⚠️ Risky: Insufficient Funds)` : 'Place Order'}
-            </button>
-            
-            <p className="text-xs text-center text-gray-500 mt-2">
-              Available Wallet Balance: ${user.wallet.toFixed(2)}
-            </p>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };

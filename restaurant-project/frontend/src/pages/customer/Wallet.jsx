@@ -1,21 +1,45 @@
 import React, { useState } from 'react';
-// Note: In a real app we would have an API endpoint to deposit. 
-// For this demo, we can just "mock" update the local state or assume an endpoint exists.
+import api from '../../api'; // Assuming you have an API utility for making requests
+
+// This component handles the Wallet functionality for the customer.
+// API Integration:
+// - The `/orders/deposit` endpoint is used to deposit funds into the user's wallet.
+// - The API expects a POST request with the `amount` to deposit.
+// - On success, the API returns the updated wallet balance.
+// What we did:
+// - Integrated the API to update the wallet balance.
+// - Updated the local state and `localStorage` to reflect the new balance.
+// - Added input validation to ensure the deposit amount is valid.
 
 const Wallet = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [amount, setAmount] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleDeposit = () => {
-    // Simulating a deposit API call
-    const newBalance = user.wallet + parseFloat(amount);
-    const updatedUser = { ...user, wallet: newBalance };
-    
-    // Update Local Storage
-    localStorage.setItem('user', JSON.stringify(updatedUser));
-    setUser(updatedUser);
-    setAmount('');
-    alert(`Successfully deposited $${amount}`);
+  const handleDeposit = async () => {
+    // Validate the deposit amount
+    if (!amount || parseFloat(amount) <= 0) {
+      alert('Please enter a valid amount greater than 0.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Call the API to deposit funds
+      const res = await api.post('/orders/deposit', { amount: parseFloat(amount) });
+
+      // Update the user state and localStorage with the new balance
+      const updatedUser = { ...user, wallet: res.data.new_balance };
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+      setAmount('');
+      alert(res.data.message);
+    } catch (err) {
+      // Handle API errors
+      alert('Deposit failed: ' + (err.response?.data?.error || 'An unexpected error occurred.'));
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -28,14 +52,14 @@ const Wallet = () => {
           <p className="text-blue-100 uppercase tracking-wider text-sm font-semibold">Current Balance</p>
           <h2 className="text-5xl font-bold mt-2">${user.wallet.toFixed(2)}</h2>
           <div className="mt-8 flex gap-4">
-             <div className="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm">
-                <p className="text-xs text-blue-100">Status</p>
-                <p className="font-bold">Active</p>
-             </div>
-             <div className="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm">
-                <p className="text-xs text-blue-100">Account Type</p>
-                <p className="font-bold">{user.role.toUpperCase()}</p>
-             </div>
+            <div className="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm">
+              <p className="text-xs text-blue-100">Status</p>
+              <p className="font-bold">Active</p>
+            </div>
+            <div className="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-sm">
+              <p className="text-xs text-blue-100">Account Type</p>
+              <p className="font-bold">{user.role.toUpperCase()}</p>
+            </div>
           </div>
         </div>
 
@@ -45,19 +69,20 @@ const Wallet = () => {
           <div className="space-y-4">
             <div>
               <label className="block text-gray-600 text-sm mb-2">Amount ($)</label>
-              <input 
-                type="number" 
+              <input
+                type="number"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
                 className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                 placeholder="100.00"
               />
             </div>
-            <button 
+            <button
               onClick={handleDeposit}
               className="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition"
+              disabled={isLoading}
             >
-              Deposit Funds
+              {isLoading ? 'Processing...' : 'Deposit Funds'}
             </button>
             <p className="text-xs text-gray-500 text-center">
               * This is a demo transaction. No real money is moved.
