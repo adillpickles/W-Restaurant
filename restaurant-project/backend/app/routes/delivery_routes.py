@@ -45,7 +45,8 @@ def submit_bid():
         return jsonify({'error': 'Order not available for bidding.'}), 400
         
     # Create Bid
-    new_bid = Bid(order_id=order_id, delivery_person_id=current_user['id'], amount=float(amount))
+    current_user_id = int(get_jwt_identity())
+    new_bid = Bid(order_id=order_id, delivery_person_id=current_user_id, amount=float(amount))
     db.session.add(new_bid)
     db.session.commit()
     
@@ -88,4 +89,5 @@ def update_status():
         db.session.commit()
         return jsonify({'message': f'Order status updated to {new_status}'})
     
+
     return jsonify({'error': 'Invalid status transition'}), 400
