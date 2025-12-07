@@ -10,6 +10,11 @@ class Config:
     SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(basedir, 'restaurant.db')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
+    # JWT Configuration - Allow integer user IDs as subject
+    JWT_DECODE_OPTIONS = {
+        'verify_sub': False  # Disable strict subject type validation
+    }
+    
     # AI Configuration
     # Toggle this to False to use "Mock AI" (Free/Safe for demos)
     # Toggle to True if you put a real API key in .env

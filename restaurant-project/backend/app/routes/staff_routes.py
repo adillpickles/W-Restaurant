@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.models import db, User, Dish
 from app.ai_services import generate_menu_description
 
@@ -11,8 +11,8 @@ def get_my_menu():
     """
     Chef views only their own dishes.
     """
-    current_user = get_jwt_identity()
-    if current_user['role'] != 'chef':
+    claims = get_jwt()
+    if claims.get('role') != 'chef':
         return jsonify({'error': 'Unauthorized'}), 403
         
     dishes = Dish.query.filter_by(chef_id=current_user['id'], is_active=True).all()
@@ -31,8 +31,8 @@ def add_dish():
     """
     Chef creates a new dish.
     """
-    current_user = get_jwt_identity()
-    if current_user['role'] != 'chef':
+    claims = get_jwt()
+    if claims.get('role') != 'chef':
         return jsonify({'error': 'Unauthorized'}), 403
         
     data = request.json

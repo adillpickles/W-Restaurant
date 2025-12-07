@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.models import db, User, ForumThread, ForumComment
 
 forum_bp = Blueprint('forum', __name__)
@@ -24,7 +24,7 @@ def create_thread():
     """
     Registered Customers/VIPs only.
     """
-    user_id = get_jwt_identity()['id']
+    user_id = int(get_jwt_identity())
     user = User.query.get(user_id)
     
     # Visitors cannot post (though they shouldn't have a token anyway)
@@ -48,8 +48,9 @@ def moderate_thread():
     """
     Manager Logic: Lock or Delete threads.
     """
-    current_user = get_jwt_identity()
-    if current_user['role'] != 'manager':
+    # ✅ FIXED: Get role from JWT claims
+    claims = get_jwt()
+    if claims.get('role') != 'manager':
         return jsonify({'error': 'Unauthorized'}), 403
         
     data = request.json

@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
@@ -15,10 +15,36 @@ def create_app(config_class=Config):
     # Initialize extensions with app context
     db.init_app(app)
     jwt.init_app(app)
+    
+    # JWT Error Handlers - Shows what's wrong with tokens
+    @jwt.expired_token_loader
+    def expired_token_callback(jwt_header, jwt_payload):
+        print("JWT ERROR: Token expired!")
+        return jsonify({'error': 'Token has expired'}), 401
+
+    @jwt.invalid_token_loader
+    def invalid_token_callback(error):
+        print(f"\n=== JWT INVALID TOKEN ERROR ===")
+        print(f"Error: {error}")
+        print(f"Error type: {type(error)}")
+        
+        # Try to get more details
+        import traceback
+        print("Traceback:")
+        traceback.print_exc()
+        print("=== END ERROR ===\n")
+        
+        return jsonify({'error': 'Invalid token', 'message': str(error)}), 422
+
+    @jwt.unauthorized_loader
+    def missing_token_callback(error):
+        print(f"JWT ERROR: Missing Authorization header - {error}")
+        return jsonify({'error': 'Authorization header missing'}), 401
+    
     CORS(app) # Allows React (Port 3000) to talk to Flask (Port 5000)
 
+
     # Import and Register Blueprints (Routes)
-    # We will create these files in the next step
     from app.routes.auth_routes import auth_bp
     from app.routes.order_routes import order_bp
     from app.routes.delivery_routes import delivery_bp

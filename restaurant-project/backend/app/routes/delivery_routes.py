@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.models import db, User, Order, Bid
 
 delivery_bp = Blueprint('delivery', __name__)
@@ -10,8 +10,8 @@ def get_available_orders():
     """
     Get all orders that are currently waiting for bids.
     """
-    current_user = get_jwt_identity()
-    if current_user['role'] != 'delivery':
+    claims = get_jwt()
+    if claims.get('role') != 'delivery':
         return jsonify({'error': 'Unauthorized'}), 403
         
     # Find orders in 'BIDDING' status
@@ -31,8 +31,8 @@ def submit_bid():
     """
     Driver submits a price to deliver an order[cite: 1376].
     """
-    current_user = get_jwt_identity()
-    if current_user['role'] != 'delivery':
+    claims = get_jwt()
+    if claims.get('role') != 'delivery':
         return jsonify({'error': 'Unauthorized'}), 403
         
     data = request.json
@@ -57,7 +57,7 @@ def my_deliveries():
     """
     Get active deliveries assigned to this driver.
     """
-    current_user_id = get_jwt_identity()['id']
+    current_user_id = int(get_jwt_identity())
     orders = Order.query.filter_by(delivery_person_id=current_user_id).all()
     
     return jsonify([{

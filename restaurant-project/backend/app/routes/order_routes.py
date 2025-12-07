@@ -8,10 +8,10 @@ def _get_current_user():
     """
     Helper function to fetch the current user based on JWT identity.
     """
-    ident = get_jwt_identity()
-    user_id = ident.get('id') if isinstance(ident, dict) else ident
-    if not user_id:
+    user_id_str = get_jwt_identity()  # Returns string
+    if not user_id_str:
         return None
+    user_id = int(user_id_str)  # Convert to int for database lookup
     return User.query.get(user_id)
 
 @order_bp.route('/place', methods=['POST'])
@@ -122,23 +122,34 @@ def deposit_funds():
     """
     Customer deposits money into their wallet.
     """
+    print("\n=== DEPOSIT REQUEST ===")
+    
     user = _get_current_user()
+    print(f"User: {user.username if user else 'None'}")
+    
     if not user:
         return jsonify({'error': 'User not found'}), 404
 
     data = request.json or {}
+    print(f"Request data: {data}")
+    
     try:
-        # Parse deposit amount [cite: 987]
         amount = float(data.get('amount', 0))
-    except (TypeError, ValueError):
+        print(f"Amount: {amount}")
+    except (TypeError, ValueError) as e:
+        print(f"Parse error: {e}")
         return jsonify({'error': 'Invalid amount format'}), 400
 
     if amount <= 0:
+        print("Invalid amount (<=0)")
         return jsonify({'error': 'Invalid amount'}), 400
 
-    # Update wallet balance [cite: 988]
+    print(f"Old balance: {user.wallet_balance}")
     user.wallet_balance = (user.wallet_balance or 0) + amount
+    print(f"New balance: {user.wallet_balance}")
+    
     db.session.commit()
+    print("=== DEPOSIT SUCCESS ===\n")
 
     return jsonify({
         'message': f'Successfully deposited ${amount:.2f}',
@@ -149,30 +160,21 @@ def deposit_funds():
 def get_public_menu():
     """
     Get all active dishes (public endpoint - no auth required).
-    Includes pagination for performance and excludes sensitive data for security.
     """
     try:
-        # Pagination parameters
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 10, type=int)
+        # Fetch all active dishes
+        dishes = Dish.query.filter_by(is_active=True).all()
 
-        # Fetch paginated dishes
-        dishes = Dish.query.filter_by(is_active=True).paginate(page=page, per_page=per_page, error_out=False)
-
-        # Return paginated results
-        return jsonify({
-            'dishes': [{
-                'id': d.id,
-                'name': d.name,
-                'price': d.price,
-                'description': d.description,
-                'image_url': d.image_url,
-                'rating': d.average_rating,
-                # Exclude sensitive fields like `chef_id` if not necessary
-            } for d in dishes.items],
-            'total': dishes.total,
-            'page': dishes.page,
-            'pages': dishes.pages
-        }), 200
+        # Return simple list
+        return jsonify([{
+            'id': d.id,
+            'name': d.name,
+            'price': d.price,
+            'description': d.description,
+            'image_url': d.image_url,
+            'rating': d.average_rating,
+        } for d in dishes]), 200
+        
     except Exception as e:
+        print(f"Menu fetch error: {e}")
         return jsonify({'error': 'An error occurred while fetching the menu', 'details': str(e)}), 500
