@@ -14,8 +14,9 @@ def get_my_menu():
     claims = get_jwt()
     if claims.get('role') != 'chef':
         return jsonify({'error': 'Unauthorized'}), 403
-        
-    dishes = Dish.query.filter_by(chef_id=current_user['id'], is_active=True).all()
+
+    current_user_id = int(get_jwt_identity())
+    dishes = Dish.query.filter_by(chef_id=current_user_id, is_active=True).all()
     
     return jsonify([{
         'id': d.id,
@@ -36,13 +37,14 @@ def add_dish():
         return jsonify({'error': 'Unauthorized'}), 403
         
     data = request.json
+    current_user_id = int(get_jwt_identity())
     
     new_dish = Dish(
         name=data['name'],
         price=float(data['price']),
         ingredients=data.get('ingredients', ''),
         description=data.get('description', ''),
-        chef_id=current_user['id'],
+        chef_id=current_user_id,
         image_url=data.get('image_url', '')
     )
     
