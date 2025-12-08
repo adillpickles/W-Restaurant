@@ -3,17 +3,19 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 
-// Pages (We will create these in the next batch)
-import Landing from './pages/Landing';
+import Home from './pages/Landing'; // If your landing page is Landing.jsx, keep this import as Landing
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import CustomerHome from './pages/customer/CustomerHome';
 import Menu from './pages/customer/Menu';
 import Wallet from './pages/customer/Wallet';
 import Forum from './pages/Forum';
-import ManagerDashboard from './pages/staff/ManagerDashboard';
-import ChefDashboard from './pages/staff/ChefDashboard';
-import DriverDashboard from './pages/staff/DriverDashboard';
+import ManagerHome from './pages/manager/ManagerHome';
+import ChefHome from './pages/chef/ChefHome';
+import DeliveryHome from './pages/delivery/DeliveryHome';
+import FileFeedback from './pages/shared/FileFeedback';
+import MyFeedback from './pages/shared/MyFeedback';
+// import Chatbot from './pages/customer/Chatbot';  // DELETE THIS LINE
 
 function App() {
   return (
@@ -22,7 +24,7 @@ function App() {
         <Navbar />
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<Landing />} />
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
@@ -30,12 +32,24 @@ function App() {
           <Route path="/customer" element={<ProtectedRoute role="customer"><CustomerHome /></ProtectedRoute>} />
           <Route path="/customer/menu" element={<ProtectedRoute role="customer"><Menu /></ProtectedRoute>} />
           <Route path="/customer/wallet" element={<ProtectedRoute role="customer"><Wallet /></ProtectedRoute>} />
-          <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery']}><Forum /></ProtectedRoute>} />
+          <Route path="/customer/file-feedback" element={<ProtectedRoute role="customer"><FileFeedback /></ProtectedRoute>} />
+          <Route path="/customer/feedback" element={<ProtectedRoute role="customer"><MyFeedback /></ProtectedRoute>} />
 
-          {/* Staff Routes */}
-          <Route path="/manager" element={<ProtectedRoute role="manager"><ManagerDashboard /></ProtectedRoute>} />
-          <Route path="/chef" element={<ProtectedRoute role="chef"><ChefDashboard /></ProtectedRoute>} />
-          <Route path="/driver" element={<ProtectedRoute role="delivery"><DriverDashboard /></ProtectedRoute>} />
+          {/* Chef Routes */}
+          <Route path="/chef" element={<ProtectedRoute role="chef"><ChefHome /></ProtectedRoute>} />
+          <Route path="/chef/file-feedback" element={<ProtectedRoute role="chef"><FileFeedback /></ProtectedRoute>} />
+          <Route path="/chef/feedback" element={<ProtectedRoute role="chef"><MyFeedback /></ProtectedRoute>} />
+
+          {/* Delivery Routes */}
+          <Route path="/delivery" element={<ProtectedRoute role="delivery"><DeliveryHome /></ProtectedRoute>} />
+          <Route path="/delivery/file-feedback" element={<ProtectedRoute role="delivery"><FileFeedback /></ProtectedRoute>} />
+          <Route path="/delivery/feedback" element={<ProtectedRoute role="delivery"><MyFeedback /></ProtectedRoute>} />
+
+          {/* Manager Routes */}
+          <Route path="/manager" element={<ProtectedRoute role="manager"><ManagerHome /></ProtectedRoute>} />
+
+          {/* Forum - All Roles */}
+          <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery']}><Forum /></ProtectedRoute>} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" />} />

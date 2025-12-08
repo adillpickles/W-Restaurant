@@ -116,6 +116,22 @@ class Complaint(db.Model):
     dispute_text = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+# --- Compliment Table ---
+class Compliment(db.Model):
+    __tablename__ = 'compliments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    filer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    target_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    weight = db.Column(db.Integer, default=1)  # 2 for VIP filers
+    status = db.Column(db.String(20), default='PENDING')  # PENDING, APPROVED, REJECTED
+    created_at = db.Column(db.DateTime, default=db.func.now())
+    
+    # Relationships
+    filer = db.relationship('User', foreign_keys=[filer_id], backref='compliments_filed')
+    target = db.relationship('User', foreign_keys=[target_id], backref='compliments_received')
+
 class ForumThread(db.Model):
     __tablename__ = 'threads'
     id = db.Column(db.Integer, primary_key=True)

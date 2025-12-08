@@ -52,6 +52,9 @@ const CustomerHome = () => {
             <Link to="/forum" className="block w-full text-center bg-blue-50 text-blue-700 py-2 rounded-lg font-semibold hover:bg-blue-100 transition">
               Discussion Forum
             </Link>
+            <Link to="/customer/file-feedback" className="block w-full text-center bg-purple-50 text-purple-700 py-2 rounded-lg font-semibold hover:bg-purple-100 transition">
+              📋⭐ Give Feedback
+            </Link>
           </div>
         </div>
 

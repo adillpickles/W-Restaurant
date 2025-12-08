@@ -1,0 +1,366 @@
+import React, { useState, useEffect } from 'react';
+import api from '../../api';
+
+const ManagerHome = () => {
+  const [employees, setEmployees] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [compliments, setCompliments] = useState([]);
+  const [activeTab, setActiveTab] = useState('overview');
+
+  useEffect(() => {
+    fetchData();
+    // eslint-disable-next-line
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [empRes, compRes, compliRes] = await Promise.all([
+        api.get('/manager/employees'),
+        api.get('/manager/complaints'),
+        api.get('/manager/compliments')
+      ]);
+      setEmployees(empRes.data);
+      setComplaints(compRes.data);
+      setCompliments(compliRes.data);
+    } catch (err) {
+      console.error('Failed to fetch data:', err);
+    }
+  };
+
+  // UPDATED: Changed to match backend /moderate endpoint
+  const handleResolveComplaint = async (complaintId, action) => {
+    const actionText = action === 'UPHOLD' ? 'uphold' : 'dismiss';
+    if (!window.confirm(`Are you sure you want to ${actionText} this complaint?`)) {
+      return;
+    }
+
+    try {
+      const res = await api.post('/manager/moderate', { 
+        complaint_id: complaintId, 
+        action  // 'UPHOLD' or 'DISMISS'
+      });
+      alert(res.data.message);
+      fetchData();
+    } catch (err) {
+      alert('Failed to resolve complaint: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
+  const handleResolveCompliment = async (complimentId, action) => {
+    const actionText = action === 'APPROVE' ? 'approve' : 'reject';
+    if (!window.confirm(`Are you sure you want to ${actionText} this compliment?`)) {
+      return;
+    }
+
+    try {
+      const res = await api.post(`/manager/compliments/${complimentId}/resolve`, { action });
+      alert(res.data.message);
+      fetchData();
+    } catch (err) {
+      alert('Failed to resolve compliment: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
+  const formatDate = (isoString) => {
+    const date = new Date(isoString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  return (
+    <div className="p-8 max-w-6xl mx-auto">
+      <h1 className="text-3xl font-bold mb-8 text-gray-800">Manager Dashboard</h1>
+
+      {/* Tabs */}
+      <div className="flex gap-2 mb-6 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('overview')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'overview'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          📊 Overview
+        </button>
+        <button
+          onClick={() => setActiveTab('employees')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'employees'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          👥 Employees
+        </button>
+        <button
+          onClick={() => setActiveTab('complaints')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'complaints'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          📋 Complaints ({complaints.filter(c => c.status === 'OPEN').length})
+        </button>
+        <button
+          onClick={() => setActiveTab('compliments')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'compliments'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          ⭐ Compliments ({compliments.filter(c => c.status === 'PENDING').length})
+        </button>
+      </div>
+
+      {/* Overview Tab */}
+      {activeTab === 'overview' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">Manager Overview</h2>
+          <div className="grid grid-cols-3 gap-6">
+            <div className="bg-white p-6 rounded-xl shadow">
+              <h3 className="text-lg font-semibold text-gray-600">Total Employees</h3>
+              <p className="text-4xl font-bold text-primary-red mt-2">{employees.length}</p>
+            </div>
+            <div className="bg-white p-6 rounded-xl shadow">
+              <h3 className="text-lg font-semibold text-gray-600">Open Complaints</h3>
+              <p className="text-4xl font-bold text-orange-600 mt-2">
+                {complaints.filter(c => c.status === 'OPEN').length}
+              </p>
+            </div>
+            <div className="bg-white p-6 rounded-xl shadow">
+              <h3 className="text-lg font-semibold text-gray-600">Pending Compliments</h3>
+              <p className="text-4xl font-bold text-green-600 mt-2">
+                {compliments.filter(c => c.status === 'PENDING').length}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Employees Tab */}
+      {activeTab === 'employees' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">Employee Management</h2>
+          
+          {employees.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">No employees found</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {employees.map(emp => (
+                <div key={emp.id} className="bg-white p-6 rounded-xl shadow border border-gray-200">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-800">
+                        {emp.username}
+                        <span className={`ml-3 text-sm px-3 py-1 rounded-full ${
+                          emp.role === 'chef' ? 'bg-purple-100 text-purple-800' :
+                          emp.role === 'delivery' ? 'bg-blue-100 text-blue-800' :
+                          emp.role === 'demoted_chef' ? 'bg-red-100 text-red-800' :
+                          'bg-orange-100 text-orange-800'
+                        }`}>
+                          {emp.role === 'demoted_chef' ? '⚠️ Demoted Chef' :
+                           emp.role === 'demoted_delivery' ? '⚠️ Demoted Delivery' :
+                           emp.role === 'chef' ? '👨‍🍳 Chef' : '🚗 Delivery'}
+                        </span>
+                      </h3>
+                      <p className="text-gray-600 text-sm mt-1">{emp.email}</p>
+                      <div className="flex gap-4 mt-2 text-sm">
+                        <span className="text-gray-600">Rating: <strong>{emp.rating}⭐</strong></span>
+                        <span className="text-gray-600">Warnings: <strong className="text-red-600">{emp.warnings}</strong></span>
+                        <span className="text-gray-600">Demotions: <strong>{emp.demotion_count}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Complaints Tab */}
+      {activeTab === 'complaints' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">Complaint Management</h2>
+          
+          {complaints.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">No complaints to review</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {complaints.map(complaint => (
+                <div key={complaint.id} className={`bg-white p-6 rounded-xl shadow border-2 ${
+                  complaint.status === 'OPEN' ? 'border-orange-200' : 
+                  complaint.status === 'UPHELD' ? 'border-red-200' : 'border-gray-200'
+                }`}>
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        Complaint #{complaint.id}
+                        <span className={`text-sm px-3 py-1 rounded-full font-bold ${
+                          complaint.status === 'OPEN' ? 'bg-orange-100 text-orange-800' :
+                          complaint.status === 'UPHELD' ? 'bg-red-100 text-red-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {complaint.status}
+                        </span>
+                        {complaint.is_disputed && (
+                          <span className="text-sm px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 font-bold">
+                            🛡️ DISPUTED
+                          </span>
+                        )}
+                        {complaint.weight === 2 && (
+                          <span className="text-sm px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 font-bold">
+                            ⭐ VIP 2x Weight
+                          </span>
+                        )}
+                      </h3>
+                      <p className="text-gray-600 text-sm mt-1">
+                        <strong>From:</strong> {complaint.filer} ({complaint.filer_role})
+                        {' → '}
+                        <strong>Against:</strong> {complaint.target} ({complaint.target_role})
+                      </p>
+                      <p className="text-gray-500 text-xs mt-1">{formatDate(complaint.created_at)}</p>
+                    </div>
+
+                    {complaint.status === 'OPEN' && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleResolveComplaint(complaint.id, 'UPHOLD')}
+                          className="bg-red-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-700 transition"
+                        >
+                          ✅ Uphold
+                        </button>
+                        <button
+                          onClick={() => handleResolveComplaint(complaint.id, 'DISMISS')}
+                          className="bg-gray-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-gray-700 transition"
+                        >
+                          ❌ Dismiss
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-red-50 p-4 rounded-lg border border-red-200 mb-3">
+                    <p className="text-gray-700">{complaint.description}</p>
+                  </div>
+
+                  {complaint.is_disputed && complaint.dispute_text && (
+                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200 mb-3">
+                      <p className="text-yellow-800 font-bold mb-1">🛡️ Employee Dispute:</p>
+                      <p className="text-yellow-700">{complaint.dispute_text}</p>
+                    </div>
+                  )}
+
+                  {complaint.status === 'UPHELD' && (
+                    <div className="bg-red-100 p-3 rounded text-sm text-red-800">
+                      ✅ <strong>Complaint Upheld:</strong> Warning issued to {complaint.target} (weight: {complaint.weight})
+                    </div>
+                  )}
+
+                  {complaint.status === 'DISMISSED' && (
+                    <div className="bg-gray-100 p-3 rounded text-sm text-gray-700">
+                      ❌ <strong>Complaint Dismissed:</strong> No action taken
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Compliments Tab */}
+      {activeTab === 'compliments' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">Compliment Management</h2>
+          
+          {compliments.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">No compliments to review</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {compliments.map(comp => (
+                <div key={comp.id} className={`bg-white p-6 rounded-xl shadow border-2 ${
+                  comp.status === 'PENDING' ? 'border-yellow-200' : 
+                  comp.status === 'APPROVED' ? 'border-green-200' : 'border-gray-200'
+                }`}>
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        Compliment #{comp.id}
+                        <span className={`text-sm px-3 py-1 rounded-full font-bold ${
+                          comp.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                          comp.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {comp.status}
+                        </span>
+                        {comp.weight === 2 && (
+                          <span className="text-sm px-2 py-1 rounded-full bg-yellow-100 text-yellow-800 font-bold">
+                            ⭐ VIP 2x Weight
+                          </span>
+                        )}
+                      </h3>
+                      <p className="text-gray-600 text-sm mt-1">
+                        <strong>From:</strong> {comp.filer} ({comp.filer_role})
+                        {' → '}
+                        <strong>For:</strong> {comp.target} ({comp.target_role})
+                      </p>
+                      <p className="text-gray-500 text-xs mt-1">{formatDate(comp.created_at)}</p>
+                    </div>
+
+                    {comp.status === 'PENDING' && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleResolveCompliment(comp.id, 'APPROVE')}
+                          className="bg-green-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-green-700 transition"
+                        >
+                          ✅ Approve
+                        </button>
+                        <button
+                          onClick={() => handleResolveCompliment(comp.id, 'REJECT')}
+                          className="bg-gray-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-gray-700 transition"
+                        >
+                          ❌ Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <p className="text-gray-700">{comp.description}</p>
+                  </div>
+
+                  {comp.status === 'APPROVED' && (
+                    <div className="mt-3 bg-green-100 p-3 rounded text-sm text-green-800">
+                      ✅ <strong>Approved:</strong> {comp.target}'s rating was boosted by +{(0.1 * comp.weight).toFixed(1)}
+                    </div>
+                  )}
+
+                  {comp.status === 'REJECTED' && (
+                    <div className="mt-3 bg-gray-100 p-3 rounded text-sm text-gray-700">
+                      ❌ <strong>Rejected:</strong> This compliment was not approved
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ManagerHome;

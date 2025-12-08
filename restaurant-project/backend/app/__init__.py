@@ -43,7 +43,6 @@ def create_app(config_class=Config):
     
     CORS(app) # Allows React (Port 3000) to talk to Flask (Port 5000)
 
-
     # Import and Register Blueprints (Routes)
     from app.routes.auth_routes import auth_bp
     from app.routes.order_routes import order_bp
@@ -52,6 +51,7 @@ def create_app(config_class=Config):
     from app.routes.staff_routes import staff_bp
     from app.routes.forum_routes import forum_bp
     from app.routes.ai_routes import ai_bp
+    from app.routes.feedback_routes import feedback_bp  # <-- Add this line
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(order_bp, url_prefix='/api/orders')
@@ -60,5 +60,6 @@ def create_app(config_class=Config):
     app.register_blueprint(staff_bp, url_prefix='/api/staff')
     app.register_blueprint(forum_bp, url_prefix='/api/forum')
     app.register_blueprint(ai_bp, url_prefix='/api/ai')
+    app.register_blueprint(feedback_bp, url_prefix='/api/feedback')  # <-- Add this line
 
     return app

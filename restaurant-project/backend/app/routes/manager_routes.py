@@ -1,17 +1,19 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from app.models import db, User, Order, Bid, Complaint
+from app.models import db, User, Order, Bid, Complaint, Compliment
 
 manager_bp = Blueprint('manager', __name__)
 
-# --- 1. DELIVERY ASSIGNMENT ---
+def _get_current_user():
+    user_id = get_jwt_identity()
+    return User.query.get(int(user_id))
+
+# ==================== DELIVERY ASSIGNMENT ====================
+
 @manager_bp.route('/pending_assignments', methods=['GET'])
 @jwt_required()
 def get_pending_bids():
-    """
-    View orders that have bids waiting for approval.
-    """
-    # In a real app check if role == 'manager'
+    """View orders that have bids waiting for approval."""
     orders = Order.query.filter_by(status='BIDDING').all()
     result = []
     
@@ -35,127 +37,274 @@ def assign_driver():
     order = Order.query.get(data['order_id'])
     winning_bid = Bid.query.get(data['bid_id'])
     
-    # 1. Find Lowest Bid
+    # Find Lowest Bid
     all_bids = Bid.query.filter_by(order_id=order.id).all()
     lowest_amount = min([b.amount for b in all_bids])
     
-    # 2. Check Memo Requirement
+    # Check Memo Requirement
     if winning_bid.amount > lowest_amount and not data.get('memo'):
         return jsonify({'error': 'Justification Memo required for choosing a higher bid.'}), 400
         
-    # 3. Assign
+    # Assign
     order.status = 'ASSIGNED'
     order.delivery_person_id = winning_bid.delivery_person_id
     order.winning_bid_amount = winning_bid.amount
     order.manager_memo = data.get('memo', '')
     
-    # 4. Cleanup Bids
+    # Cleanup Bids
     for bid in all_bids:
         bid.status = 'ACCEPTED' if bid.id == winning_bid.id else 'REJECTED'
         
     db.session.commit()
     return jsonify({'message': 'Driver Assigned Successfully.'})
 
-# --- 2. HR MANAGEMENT (HIRE/FIRE/DEMOTE) ---
+# ==================== EMPLOYEE MANAGEMENT ====================
+
 @manager_bp.route('/employees', methods=['GET'])
 @jwt_required()
 def get_employees():
-    """
-    List all Chefs and Drivers for performance review.
-    """
-    staff = User.query.filter(User.role.in_(['chef', 'delivery'])).all()
-    return jsonify([{
-        'id': u.id,
-        'username': u.username,
-        'role': u.role,
-        'rating': u.avg_rating,
-        'salary': u.salary,
-        'demotions': u.demotion_count
-    } for u in staff])
-
-@manager_bp.route('/hr_action', methods=['POST'])
-@jwt_required()
-def hr_action():
-    """
-    Handle Promotions, Demotions, and Firing[cite: 1253].
-    """
-    data = request.json
-    employee = User.query.get(data['employee_id'])
-    action = data['action'] # 'DEMOTE', 'PROMOTE', 'FIRE'
+    """Get all employees (chefs and delivery personnel)."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
     
-    if action == 'DEMOTE':
-        # Rule: Lower salary, check for firing condition
-        employee.salary = employee.salary * 0.85 # 15% cut
-        employee.demotion_count += 1
-        
-        # Rule: "A chef demoted twice is fired" [cite: 1374]
-        if employee.demotion_count >= 2:
-            employee.role = 'fired'
-            employee.is_blacklisted = True
-            msg = "Employee demoted twice and automatically FIRED."
-        else:
-            msg = "Employee demoted. Salary reduced."
-            
-    elif action == 'PROMOTE':
-        # Rule: Bonus or Raise [cite: 1374]
-        employee.salary = employee.salary * 1.10
-        employee.demotion_count = 0 # Reset bad history on promotion
-        msg = "Employee promoted. Salary increased."
-        
-    elif action == 'FIRE':
-        employee.role = 'fired'
-        employee.is_blacklisted = True
-        employee.wallet_balance = 0 # "Clear deposit and close account" [cite: 1371]
-        msg = "Employee fired."
+    employees = User.query.filter(User.role.in_(['chef', 'delivery', 'demoted_chef', 'demoted_delivery'])).all()
+    
+    return jsonify([{
+        'id': e.id,
+        'username': e.username,
+        'email': e.email,
+        'role': e.role,
+        'rating': round(e.avg_rating, 1),  # FIXED: Use avg_rating
+        'warnings': e.warnings,
+        'demotion_count': e.demotion_count,
+        'is_blacklisted': e.is_blacklisted
+    } for e in employees]), 200
 
+@manager_bp.route('/customers', methods=['GET'])
+@jwt_required()
+def get_customers():
+    """Get all customers (for staff to file feedback)."""
+    user = _get_current_user()
+    
+    # Allow chefs, delivery, and managers to see customers
+    if user.role not in ['chef', 'delivery', 'manager']:
+        return jsonify({'error': 'Access denied'}), 403
+    
+    customers = User.query.filter(User.role.in_(['customer', 'vip'])).all()
+    
+    return jsonify([{
+        'id': c.id,
+        'username': c.username,
+        'role': c.role,
+        'warnings': c.warnings
+    } for c in customers]), 200
+
+@manager_bp.route('/promote/<int:user_id>', methods=['POST'])
+@jwt_required()
+def promote_employee(user_id):
+    """Promote chef/delivery back to their role after demotion."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    employee = User.query.get(user_id)
+    if not employee:
+        return jsonify({'error': 'Employee not found'}), 404
+    
+    if employee.role == 'demoted_chef':
+        employee.role = 'chef'
+        employee.warnings = 0
+        db.session.commit()
+        return jsonify({'message': f'{employee.username} promoted back to Chef'}), 200
+    elif employee.role == 'demoted_delivery':
+        employee.role = 'delivery'
+        employee.warnings = 0
+        db.session.commit()
+        return jsonify({'message': f'{employee.username} promoted back to Delivery'}), 200
+    else:
+        return jsonify({'error': 'Employee is not demoted'}), 400
+
+@manager_bp.route('/fire/<int:user_id>', methods=['POST'])
+@jwt_required()
+def fire_employee(user_id):
+    """Fire an employee (blacklist them)."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    employee = User.query.get(user_id)
+    if not employee:
+        return jsonify({'error': 'Employee not found'}), 404
+    
+    if employee.role not in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
+        return jsonify({'error': 'Can only fire employees'}), 400
+    
+    employee.is_blacklisted = True
+    employee.role = 'fired'
     db.session.commit()
-    return jsonify({'message': msg, 'new_role': employee.role})
+    
+    return jsonify({'message': f'{employee.username} has been fired'}), 200
 
-# --- 3. REPUTATION MANAGEMENT ---
+# ==================== COMPLAINT MANAGEMENT ====================
+
 @manager_bp.route('/complaints', methods=['GET'])
 @jwt_required()
-def get_complaints():
-    """
-    Queue of open complaints.
-    """
-    complaints = Complaint.query.filter_by(status='OPEN').all()
+def get_all_complaints():
+    """Manager views ALL complaints (not just OPEN ones)."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    # Get ALL complaints, not just OPEN
+    complaints = Complaint.query.order_by(Complaint.created_at.desc()).all()
+    
     return jsonify([{
         'id': c.id,
         'filer': c.filer.username,
+        'filer_role': c.filer.role,
         'target': c.target.username,
+        'target_id': c.target_id,
+        'target_role': c.target.role,
         'description': c.description,
-        'weight': c.weight, # VIPs show as 2
+        'status': c.status,
+        'weight': c.weight,
         'is_disputed': c.is_disputed,
-        'dispute_text': c.dispute_text
-    } for c in complaints])
+        'dispute_text': c.dispute_text,
+        'created_at': c.created_at.isoformat()
+    } for c in complaints]), 200
 
-@manager_bp.route('/resolve_complaint', methods=['POST'])
+@manager_bp.route('/moderate', methods=['POST'])
 @jwt_required()
 def resolve_complaint():
-    """
-    Manager decides outcome.
-    """
-    data = request.json
-    complaint = Complaint.query.get(data['complaint_id'])
-    decision = data['decision'] # 'UPHOLD', 'DISMISS'
+    """Manager upholds or dismisses a complaint."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
     
-    if decision == 'UPHOLD':
+    data = request.json or {}
+    complaint_id = data.get('complaint_id')
+    action = data.get('action')  # 'UPHOLD' or 'DISMISS'
+    
+    if action not in ['UPHOLD', 'DISMISS']:
+        return jsonify({'error': 'Action must be UPHOLD or DISMISS'}), 400
+    
+    complaint = Complaint.query.get(complaint_id)
+    if not complaint:
+        return jsonify({'error': 'Complaint not found'}), 404
+    
+    if complaint.status != 'OPEN':
+        return jsonify({'error': 'Complaint already resolved'}), 400
+    
+    if action == 'UPHOLD':
         complaint.status = 'UPHELD'
-        target = User.query.get(complaint.target_id)
-        # Rule: "Complaint is upheld -> target receives a warning" [cite: 1236]
-        target.warnings += 1
         
-        # Check Deregistration for Target
-        if target.role in ['customer', 'vip'] and target.warnings >= 3:
-            target.role = 'deregistered'
-            target.is_blacklisted = True
-            
-    elif decision == 'DISMISS':
+        # Issue warnings to target based on complaint weight (VIP = 2x)
+        target = complaint.target
+        target.warnings += complaint.weight
+        
+        # Check for consequences
+        if target.role in ['chef', 'delivery']:
+            # Employee warnings
+            if target.warnings >= 3:
+                # Demote
+                if target.demotion_count >= 1:
+                    # Second demotion = fire
+                    target.is_blacklisted = True
+                    target.role = 'fired'
+                    msg = f'Complaint upheld. {target.username} has been fired (2nd demotion).'
+                else:
+                    # First demotion
+                    target.demotion_count += 1
+                    target.warnings = 0
+                    if target.role == 'chef':
+                        target.role = 'demoted_chef'
+                    elif target.role == 'delivery':
+                        target.role = 'demoted_delivery'
+                    msg = f'Complaint upheld. {target.username} has been demoted (warnings: {complaint.weight}).'
+            else:
+                msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}).'
+        
+        elif target.role in ['customer', 'vip']:
+            # Customer warnings
+            if target.warnings >= 3:
+                # Blacklist customer
+                target.is_blacklisted = True
+                target.role = 'deregistered'
+                msg = f'Complaint upheld. {target.username} has been blacklisted.'
+            else:
+                msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}).'
+        else:
+            msg = f'Complaint upheld. Warning issued (weight: {complaint.weight}).'
+        
+        db.session.commit()
+        return jsonify({'message': msg}), 200
+    
+    else:  # DISMISS
         complaint.status = 'DISMISSED'
-        # Rule: "Complaints decided without merit -> filer receives warning" [cite: 1366]
-        if data.get('punish_filer', False):
-            filer = User.query.get(complaint.filer_id)
-            filer.warnings += 1
+        db.session.commit()
+        return jsonify({'message': 'Complaint dismissed'}), 200
 
-    db.session.commit()
-    return jsonify({'message': 'Complaint resolved.'})
+# ==================== COMPLIMENT MANAGEMENT ====================
+
+@manager_bp.route('/compliments', methods=['GET'])
+@jwt_required()
+def get_all_compliments():
+    """Manager views all compliments."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    compliments = Compliment.query.order_by(Compliment.created_at.desc()).all()
+    
+    return jsonify([{
+        'id': c.id,
+        'filer': c.filer.username,
+        'filer_role': c.filer.role,
+        'target': c.target.username,
+        'target_id': c.target_id,
+        'target_role': c.target.role,
+        'description': c.description,
+        'status': c.status,
+        'weight': c.weight,
+        'created_at': c.created_at.isoformat()
+    } for c in compliments]), 200
+
+@manager_bp.route('/compliments/<int:compliment_id>/resolve', methods=['POST'])
+@jwt_required()
+def resolve_compliment(compliment_id):
+    """
+    Manager approves or rejects a compliment.
+    If approved: adds +0.1 to target's rating (weighted by compliment weight).
+    """
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    compliment = Compliment.query.get(compliment_id)
+    if not compliment:
+        return jsonify({'error': 'Compliment not found'}), 404
+    
+    data = request.json or {}
+    action = data.get('action')  # 'APPROVE' or 'REJECT'
+    
+    if action not in ['APPROVE', 'REJECT']:
+        return jsonify({'error': 'Action must be APPROVE or REJECT'}), 400
+    
+    if action == 'APPROVE':
+        compliment.status = 'APPROVED'
+        
+        # Boost target's rating
+        target = compliment.target
+        rating_boost = 0.1 * compliment.weight  # VIP compliments boost more
+        target.avg_rating = min(5.0, target.avg_rating + rating_boost)  # FIXED: Use avg_rating
+        
+        db.session.commit()
+        return jsonify({
+            'message': f'Compliment approved! {target.username}\'s rating increased by +{rating_boost:.1f}',
+            'new_rating': round(target.avg_rating, 1)  # FIXED: Use avg_rating
+        }), 200
+    else:
+        compliment.status = 'REJECTED'
+        db.session.commit()
+        return jsonify({'message': 'Compliment rejected'}), 200

@@ -60,13 +60,28 @@ const Navbar = () => {
                 <Link to="/customer" className="hover:text-primary-red">Dashboard</Link>
                 <Link to="/customer/menu" className="hover:text-primary-red">Menu</Link>
                 <Link to="/customer/wallet" className="hover:text-primary-red">Wallet: ${user.wallet?.toFixed(2) || '0.00'}</Link>
+                <Link to="/customer/feedback" className="hover:text-primary-red">Feedback</Link>
               </>
             )}
 
-            {/* Staff Links */}
+            {/* Chef Links */}
+            {user.role === 'chef' && (
+              <>
+                <Link to="/chef" className="hover:text-primary-red">Dashboard</Link>
+                <Link to="/chef/feedback" className="hover:text-primary-red">Feedback</Link>
+              </>
+            )}
+
+            {/* Delivery Links */}
+            {user.role === 'delivery' && (
+              <>
+                <Link to="/delivery" className="hover:text-primary-red">Dashboard</Link>
+                <Link to="/delivery/feedback" className="hover:text-primary-red">Feedback</Link>
+              </>
+            )}
+
+            {/* Manager Link */}
             {user.role === 'manager' && <Link to="/manager" className="hover:text-primary-red">Manager Portal</Link>}
-            {user.role === 'chef' && <Link to="/chef" className="hover:text-primary-red">Chef Portal</Link>}
-            {user.role === 'delivery' && <Link to="/driver" className="hover:text-primary-red">Driver Portal</Link>}
 
             {/* Forum Link - Available to ALL logged-in users */}
             <Link to="/forum" className="hover:text-primary-red">Forum</Link>
