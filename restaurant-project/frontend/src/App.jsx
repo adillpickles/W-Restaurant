@@ -10,7 +10,7 @@ import Register from './pages/auth/Register';
 import CustomerHome from './pages/customer/CustomerHome';
 import Menu from './pages/customer/Menu';
 import Wallet from './pages/customer/Wallet';
-import Forum from './pages/customer/Forum';
+import Forum from './pages/Forum';
 import ManagerDashboard from './pages/staff/ManagerDashboard';
 import ChefDashboard from './pages/staff/ChefDashboard';
 import DriverDashboard from './pages/staff/DriverDashboard';
@@ -30,7 +30,7 @@ function App() {
           <Route path="/customer" element={<ProtectedRoute role="customer"><CustomerHome /></ProtectedRoute>} />
           <Route path="/customer/menu" element={<ProtectedRoute role="customer"><Menu /></ProtectedRoute>} />
           <Route path="/customer/wallet" element={<ProtectedRoute role="customer"><Wallet /></ProtectedRoute>} />
-          <Route path="/customer/forum" element={<ProtectedRoute role="customer"><Forum /></ProtectedRoute>} />
+          <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery']}><Forum /></ProtectedRoute>} />
 
           {/* Staff Routes */}
           <Route path="/manager" element={<ProtectedRoute role="manager"><ManagerDashboard /></ProtectedRoute>} />

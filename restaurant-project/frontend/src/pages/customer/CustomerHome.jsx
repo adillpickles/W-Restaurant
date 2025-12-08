@@ -49,7 +49,7 @@ const CustomerHome = () => {
             <Link to="/customer/wallet" className="block w-full text-center bg-white border border-gray-300 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-50 transition">
               Add Funds (${user.wallet.toFixed(2)})
             </Link>
-            <Link to="/customer/forum" className="block w-full text-center bg-blue-50 text-blue-700 py-2 rounded-lg font-semibold hover:bg-blue-100 transition">
+            <Link to="/forum" className="block w-full text-center bg-blue-50 text-blue-700 py-2 rounded-lg font-semibold hover:bg-blue-100 transition">
               Discussion Forum
             </Link>
           </div>
