@@ -1,14 +1,43 @@
 from flask import Blueprint, request, jsonify
 from app.models import db, User
 from flask_jwt_extended import create_access_token
+import re
 
 auth_bp = Blueprint('auth', __name__)
+
+def validate_email(email):
+    """
+    Basic email validation.
+    Checks for @ symbol and proper domain.
+    """
+    # Basic email pattern: something@something.something
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return re.match(email_pattern, email) is not None
+
+def validate_password(password):
+    """
+    Basic password validation.
+    Must be at least 6 characters.
+    """
+    return len(password) >= 6
 
 @auth_bp.route('/register', methods=['POST'])
 def register():
     data = request.json
     
-    # 1. Blacklist Check
+    # 1. Validate email format
+    if not validate_email(data.get('email', '')):
+        return jsonify({'error': 'Invalid email format. Please use a valid email address.'}), 400
+    
+    # 2. Validate password strength
+    if not validate_password(data.get('password', '')):
+        return jsonify({'error': 'Password must be at least 6 characters long.'}), 400
+    
+    # 3. Check username length
+    if len(data.get('username', '')) < 3:
+        return jsonify({'error': 'Username must be at least 3 characters long.'}), 400
+    
+    # 4. Blacklist Check
     existing = User.query.filter_by(email=data['email']).first()
     if existing and existing.is_blacklisted:
          return jsonify({'error': 'Registration denied: You are on the blacklist.'}), 403
@@ -16,7 +45,7 @@ def register():
     if existing:
         return jsonify({'error': 'Email already in use.'}), 400
 
-    # 2. Create User
+    # 5. Create User
     new_user = User(username=data['username'], email=data['email'], role='customer')
     new_user.set_password(data['password'])
     
@@ -46,9 +75,9 @@ def login():
 
     # ✅ FIXED: Generate Token with user ID as identity
     token = create_access_token(
-    identity=str(user.id),  # ✅ String
-    additional_claims={'role': user.role, 'username': user.username}
-)
+        identity=str(user.id),  # ✅ String
+        additional_claims={'role': user.role, 'username': user.username}
+    )
     
     return jsonify({
         'token': token,
