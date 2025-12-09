@@ -16,13 +16,16 @@ const ImageWithFallback = ({ src, alt, className }) => {
 
 const Menu = () => {
   const [dishes, setDishes] = useState([]);
-  // ✅ CHANGE 1: Load cart from localStorage on mount
-  const [cart, setCart] = useState(() => {
-    const savedCart = localStorage.getItem('cart');
-    return savedCart ? JSON.parse(savedCart) : [];
-  });
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [loading, setLoading] = useState(true);
+  
+  // ✅ FIX: Make cart user-specific
+  const cartKey = `cart_${user.id}`; // Each user gets their own cart key
+  
+  const [cart, setCart] = useState(() => {
+    const savedCart = localStorage.getItem(cartKey);
+    return savedCart ? JSON.parse(savedCart) : [];
+  });
 
   useEffect(() => {
     const fetchMenu = async () => {
@@ -38,10 +41,10 @@ const Menu = () => {
     fetchMenu();
   }, []);
 
-  // ✅ CHANGE 2: Save cart to localStorage whenever it changes
+  // ✅ FIX: Save to user-specific cart key
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cart));
-  }, [cart]);
+    localStorage.setItem(cartKey, JSON.stringify(cart));
+  }, [cart, cartKey]);
 
   const addToCart = (dish) => {
     setCart([...cart, dish]);
@@ -57,9 +60,9 @@ const Menu = () => {
     try {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
       alert(`Success! Order #${res.data.order_id} placed.`);
-      // ✅ CHANGE 3: Clear cart from both state and localStorage
+      // ✅ FIX: Clear user-specific cart
       setCart([]);
-      localStorage.removeItem('cart');
+      localStorage.removeItem(cartKey);
       const updatedUser = { ...user, wallet: res.data.new_balance };
       if (res.data.vip_status) updatedUser.role = 'vip';
       localStorage.setItem('user', JSON.stringify(updatedUser));
@@ -80,7 +83,6 @@ const Menu = () => {
   const discount = user.role === 'vip' ? subtotal * 0.05 : 0;
   const total = subtotal - discount;
 
-  // ✅ EVERYTHING BELOW STAYS EXACTLY THE SAME
   return (
     <div className="p-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
       {loading ? (
