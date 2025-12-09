@@ -1,4 +1,10 @@
 import random
+from ollama import Client
+api_key = '038f3af44b2749e5a45f53428fb8145b.trULo40GtChSqEjY1CvFHUaH'
+client = Client(
+    host="https://ollama.com",
+    headers={'Authorization': 'Bearer ' + api_key}
+)
 
 # Mock "Local Knowledge Base" for the Chatbot
 LOCAL_KB = [
@@ -28,7 +34,16 @@ def get_ai_chat_response(question):
         "I'm not 100% sure, but our Manager Williams usually handles those inquiries.",
         "Based on my knowledge, we prioritize fresh ingredients above all else."
     ]
-    return {"source": "llm_fallback", "answer": random.choice(fallback_responses)}
+
+    messages=[
+            {"role": "system", "content": "You are a helpful AI assistant for an online restaurant."},
+            {"role": "user", "content": question}]
+
+    response = ""
+    for part in client.chat('gpt-oss:120b', messages=messages, stream=True):
+        response += part['message']['content']
+    #print('Question:', question, '\nResponse from Ollama:', response)
+    return {"source": "llm_fallback", "answer": response}
 
 def generate_menu_description(ingredients):
     """
