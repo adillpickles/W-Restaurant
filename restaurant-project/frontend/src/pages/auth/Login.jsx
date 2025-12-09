@@ -22,7 +22,8 @@ const Login = () => {
       const role = res.data.user.role;
       if (role === 'manager') navigate('/manager');
       else if (role === 'chef') navigate('/chef');
-      else if (role === 'delivery') navigate('/driver');
+      // FIX: The route in App.jsx is defined as "/delivery", not "/driver"
+      else if (role === 'delivery') navigate('/delivery');
       else navigate('/customer'); // Customers & VIPs
 
     } catch (err) {

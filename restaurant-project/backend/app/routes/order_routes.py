@@ -71,10 +71,12 @@ def place_order():
     user.total_spent = (user.total_spent or 0) + total_price
     user.orders_count += 1
 
-    # 5. VIP Related [cite: 982]
     # Track amount of VIP orders, every 3 order -> 1 free delivery
-    # TBD: Check if current delivery is free: (vip_orders_count % 3 == 0)
+    is_free = False
     if user.role == 'vip':
+        # If this is the 3rd, 6th, 9th order... it is free delivery
+        if (user.vip_orders_count + 1) % 3 == 0:
+            is_free = True
         user.vip_orders_count += 1
 
     # Spend > $100 -> become VIP
@@ -89,12 +91,13 @@ def place_order():
             vip_message = 'Congratulations! You became a VIP for ordering 3 times!'
 
 
-    # 6. Create Order [cite: 985]
+    # 6. Create Order
     new_order = Order(
         customer_id=user.id,
         total_amount=total_price,
         delivery_address=data.get('address', 'Pickup'),
-        status='BIDDING'  # Goes to bidding queue immediately
+        status='BIDDING',  # Goes to bidding queue immediately
+        is_free_delivery=is_free
     )
 
     for d in dishes:
@@ -128,8 +131,39 @@ def get_history():
         'total': o.total_amount,
         'status': o.status,
         'date': o.created_at.strftime('%Y-%m-%d'),
-        'items': [i.name for i in o.items]
+        'items': [{'id': i.id, 'name': i.name} for i in o.items]
     } for o in orders])
+
+@order_bp.route('/rate_dish', methods=['POST'])
+@jwt_required()
+def rate_dish():
+    """
+    Rate a specific dish (1-5 Stars).
+    """
+    data = request.json
+    dish_id = data.get('dish_id')
+    rating = data.get('rating')
+
+    if not dish_id or not rating:
+        return jsonify({'error': 'Dish ID and Rating required'}), 400
+    
+    if not (1 <= rating <= 5):
+        return jsonify({'error': 'Rating must be between 1 and 5'}), 400
+
+    dish = Dish.query.get(dish_id)
+    if not dish:
+        return jsonify({'error': 'Dish not found'}), 404
+
+    # Update Average Rating
+    dish.rating_sum = (dish.rating_sum or 0) + rating
+    dish.rating_count = (dish.rating_count or 0) + 1
+    
+    db.session.commit()
+
+    return jsonify({
+        'message': 'Rating submitted successfully!',
+        'new_average': dish.average_rating
+    })
 
 @order_bp.route('/deposit', methods=['POST'])
 @jwt_required()

@@ -50,7 +50,16 @@ def assign_driver():
     order.delivery_person_id = winning_bid.delivery_person_id
     order.winning_bid_amount = winning_bid.amount
     order.manager_memo = data.get('memo', '')
-    
+
+    # FIX: Deduct Delivery Fee
+    # If the user does NOT have free delivery, charge them for this bid.
+    if not order.is_free_delivery:
+        customer = order.customer
+        # Note: This might drive balance negative if they didn't account for delivery
+        # The requirements don't specify handling "Reckless" here, just at order placement.
+        customer.wallet_balance -= winning_bid.amount
+        customer.total_spent += winning_bid.amount
+
     # Cleanup Bids
     for bid in all_bids:
         bid.status = 'ACCEPTED' if bid.id == winning_bid.id else 'REJECTED'
@@ -227,12 +236,18 @@ def resolve_complaint():
                 msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}).'
         
         elif target.role in ['customer', 'vip']:
-            # Customer warnings
-            if target.warnings >= 3:
+            # VIP Demotion Rule: 2 Warnings -> Demote to Customer, Clear Warnings
+            if target.role == 'vip' and target.warnings >= 2:
+                target.role = 'customer'
+                target.warnings = 0
+                msg = f'Complaint upheld. VIP {target.username} has reached 2 warnings and is demoted to standard Customer.'
+            
+            # Standard Customer Rule: 3 Warnings -> Deregister
+            elif target.warnings >= 3:
                 # Blacklist customer
                 target.is_blacklisted = True
                 target.role = 'deregistered'
-                msg = f'Complaint upheld. {target.username} has been blacklisted.'
+                msg = f'Complaint upheld. {target.username} has been blacklisted (3 warnings).'
             else:
                 msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}).'
         else:

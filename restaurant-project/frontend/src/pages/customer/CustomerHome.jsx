@@ -7,6 +7,24 @@ const CustomerHome = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [history, setHistory] = useState([]);
 
+  const handleRate = async (dishId, dishName) => {
+    const rating = prompt(`Rate ${dishName} (1-5 stars):`);
+    if (!rating) return;
+    
+    const score = parseInt(rating);
+    if (isNaN(score) || score < 1 || score > 5) {
+      alert("Please enter a number between 1 and 5");
+      return;
+    }
+
+    try {
+      await api.post('/orders/rate_dish', { dish_id: dishId, rating: score });
+      alert("Rating submitted!");
+    } catch (err) {
+      alert("Failed to submit rating");
+    }
+  };
+  
   useEffect(() => {
     // Fetch recent order history
     const fetchData = async () => {
@@ -72,8 +90,19 @@ const CustomerHome = () => {
                     <span className={`ml-3 text-xs px-2 py-0.5 rounded ${order.status === 'DELIVERED' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
                       {order.status}
                     </span>
-                    <p className="text-sm text-gray-500">{order.items.join(", ")}</p>
-                  </div>
+                      <div className="text-sm text-gray-500 mt-1 space-y-1">
+                      {order.items.map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <span>• {item.name}</span>
+                          <button 
+                            onClick={() => handleRate(item.id, item.name)}
+                            className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded hover:bg-yellow-200 border border-yellow-300"
+                          >
+                            Rate ⭐
+                          </button>
+                        </div>
+                      ))}
+                    </div>                  </div>
                   <span className="font-bold">${order.total.toFixed(2)}</span>
                 </div>
               ))}
