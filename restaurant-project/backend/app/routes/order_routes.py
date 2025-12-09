@@ -128,7 +128,8 @@ def get_history():
     orders = Order.query.filter_by(customer_id=user.id).order_by(Order.created_at.desc()).all()
     return jsonify([{
         'id': o.id,
-        'total': o.total_amount,
+        # FIX: Show total price including delivery fee (if assigned)
+        'total': o.total_amount + (o.winning_bid_amount or 0),
         'status': o.status,
         'date': o.created_at.strftime('%Y-%m-%d'),
         'items': [{'id': i.id, 'name': i.name} for i in o.items]
