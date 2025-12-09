@@ -18,15 +18,15 @@ const FileFeedback = () => {
     fetchUsers();
   }, []);
 
+  // ✅ REPLACED: Use new endpoint for customers/vip
   const fetchUsers = async () => {
     try {
       if (user.role === 'customer' || user.role === 'vip') {
-        // Get chefs and delivery
-        const res = await api.get('/manager/employees');
+        // Customers use the new /feedback/available_staff endpoint
+        const res = await api.get('/feedback/available_staff');
         setUsers(res.data);
       } else if (user.role === 'chef' || user.role === 'delivery') {
-        // Get customers - we need a new endpoint or use existing
-        // For now, we'll need to add an endpoint to get customers
+        // Staff use /manager/customers endpoint (this already works)
         const res = await api.get('/manager/customers');
         setUsers(res.data);
       }
@@ -134,6 +134,7 @@ const FileFeedback = () => {
           <label className="block text-sm font-bold text-gray-700 mb-2">
             {feedbackType === 'complaint' ? 'Who is your complaint about?' : 'Who would you like to compliment?'} *
           </label>
+          {/* Defensive select dropdown */}
           <select
             required
             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
@@ -145,16 +146,16 @@ const FileFeedback = () => {
             {user.role === 'customer' || user.role === 'vip' ? (
               <>
                 <optgroup label="Chefs">
-                  {users.filter(u => u.role === 'chef').map(emp => (
+                  {users.filter(u => u.role === 'chef' || u.role === 'demoted_chef').map(emp => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.username} (Rating: {emp.rating.toFixed(1)}⭐)
+                      {emp.username} {emp.rating ? `(Rating: ${emp.rating.toFixed(1)}⭐)` : ''}
                     </option>
                   ))}
                 </optgroup>
                 <optgroup label="Delivery Personnel">
-                  {users.filter(u => u.role === 'delivery').map(emp => (
+                  {users.filter(u => u.role === 'delivery' || u.role === 'demoted_delivery').map(emp => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.username} (Rating: {emp.rating.toFixed(1)}⭐)
+                      {emp.username} {emp.rating ? `(Rating: ${emp.rating.toFixed(1)}⭐)` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -163,7 +164,7 @@ const FileFeedback = () => {
               <optgroup label="Customers">
                 {users.map(customer => (
                   <option key={customer.id} value={customer.id}>
-                    {customer.username} {customer.role === 'vip' && '⭐ VIP'}
+                    {customer.username} {customer.role === 'vip' ? '⭐ VIP' : ''}
                   </option>
                 ))}
               </optgroup>

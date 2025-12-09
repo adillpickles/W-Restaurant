@@ -4,46 +4,141 @@ import api from '../../api';
 
 const DeliveryHome = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
-  const [deliveries, setDeliveries] = useState([]);
+  const [openOrders, setOpenOrders] = useState([]);
+  const [myDeliveries, setMyDeliveries] = useState([]);
+  const [bidAmount, setBidAmount] = useState({});
 
   useEffect(() => {
-    const fetchDeliveries = async () => {
-      try {
-        const res = await api.get('/delivery/my_deliveries');
-        setDeliveries(res.data);
-      } catch (err) {
-        console.error('Failed to fetch deliveries');
-      }
-    };
-    fetchDeliveries();
+    fetchData();
   }, []);
 
+  const fetchData = async () => {
+    try {
+      const [openRes, myRes] = await Promise.all([
+        api.get('/delivery/available'),
+        api.get('/delivery/my_deliveries')
+      ]);
+      setOpenOrders(openRes.data);
+      setMyDeliveries(myRes.data);
+    } catch (err) {
+      console.error('Failed to fetch deliveries:', err);
+    }
+  };
+
+  const submitBid = async (orderId) => {
+    const amount = bidAmount[orderId];
+    if (!amount || parseFloat(amount) <= 0) {
+      alert('Please enter a valid bid amount');
+      return;
+    }
+
+    try {
+      await api.post('/delivery/bid', { order_id: orderId, amount: parseFloat(amount) });
+      alert('Bid Submitted! Waiting for manager approval.');
+      setBidAmount({ ...bidAmount, [orderId]: '' });
+      fetchData();
+    } catch (err) {
+      alert('Failed to submit bid: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
+  const updateStatus = async (orderId, currentStatus) => {
+    let nextStatus = '';
+    if (currentStatus === 'ASSIGNED') nextStatus = 'ON_ROUTE';
+    else if (currentStatus === 'ON_ROUTE') nextStatus = 'DELIVERED';
+    else return;
+
+    try {
+      await api.post('/delivery/update_status', { order_id: orderId, status: nextStatus });
+      fetchData();
+    } catch (err) {
+      alert('Failed to update status: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
+    <div className="p-8 max-w-7xl mx-auto space-y-8">
       <div className="bg-white/80 p-6 rounded-xl shadow border border-white/50 mb-8">
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Welcome, {user.username}!</h1>
         <p className="text-gray-600">Manage your deliveries and view your feedback here.</p>
       </div>
 
-      {/* Active Deliveries Section */}
-      <div className="bg-white p-6 rounded-xl shadow-lg">
-        <h2 className="text-2xl font-bold mb-4 text-gray-800">Active Deliveries</h2>
-        {deliveries.length === 0 ? (
-          <p className="text-gray-500 italic">You have no active deliveries.</p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {deliveries.map(delivery => (
-              <div key={delivery.id} className="bg-gray-50 p-4 rounded-lg border">
-                <h3 className="font-bold text-lg text-gray-800">Order #{delivery.order_id}</h3>
-                <p className="text-gray-600">Status: {delivery.status}</p>
-                <span className="text-sm text-gray-500">Customer: {delivery.customer_name}</span>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* ✅ NEW: Bidding Section */}
+        <div className="bg-white p-6 rounded-xl shadow-lg h-fit">
+          <h2 className="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">🚗 Open for Bidding</h2>
+          {openOrders.length === 0 ? (
+            <p className="text-gray-500 italic">No orders available for bidding.</p>
+          ) : (
+            <div className="space-y-4">
+              {openOrders.map(order => (
+                <div key={order.id} className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="flex justify-between font-bold text-blue-900 mb-2">
+                    <span>Order #{order.id}</span>
+                    <span>Total: ${order.total.toFixed(2)}</span>
+                  </div>
+                  <p className="text-sm text-gray-700 mb-1">
+                    <strong>Customer:</strong> {order.customer}
+                  </p>
+                  <p className="text-sm text-gray-600 mb-3">📍 {order.address}</p>
+                  <div className="flex gap-2">
+                    <input 
+                      type="number" 
+                      step="0.01"
+                      placeholder="Your Bid ($)" 
+                      className="flex-1 border border-gray-300 p-2 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                      value={bidAmount[order.id] || ''}
+                      onChange={e => setBidAmount({ ...bidAmount, [order.id]: e.target.value })}
+                    />
+                    <button 
+                      onClick={() => submitBid(order.id)}
+                      className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 transition"
+                    >
+                      Submit Bid
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ✅ NEW: My Active Deliveries */}
+        <div className="bg-white p-6 rounded-xl shadow-lg h-fit">
+          <h2 className="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">📦 My Active Jobs</h2>
+          {myDeliveries.length === 0 ? (
+            <p className="text-gray-500 italic">No active deliveries.</p>
+          ) : (
+            <div className="space-y-4">
+              {myDeliveries.map(job => (
+                <div key={job.id} className="p-4 bg-green-50 rounded-lg border border-green-200">
+                  <div className="flex justify-between font-bold text-green-900 mb-2">
+                    <span>Order #{job.id}</span>
+                    <span className={`text-xs px-2 py-1 rounded ${
+                      job.status === 'DELIVERED' ? 'bg-green-200' : 'bg-yellow-200'
+                    }`}>
+                      {job.status}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-1">📍 {job.address}</p>
+                  <p className="text-sm font-bold text-green-700 mb-3">Payout: ${job.pay.toFixed(2)}</p>
+                  
+                  {job.status !== 'DELIVERED' && (
+                    <button 
+                      onClick={() => updateStatus(job.id, job.status)}
+                      className="w-full bg-green-600 text-white py-2 rounded-lg font-bold hover:bg-green-700 transition"
+                    >
+                      {job.status === 'ASSIGNED' ? '🚗 Start Delivery (Go On Route)' : '✅ Mark Delivered'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Feedback Section */}
+      {/* ✅ PRESERVED: Feedback Section */}
       <div className="mt-8 bg-white p-6 rounded-xl shadow-lg">
         <h2 className="text-2xl font-bold mb-4 text-gray-800">Customer Feedback</h2>
         <div className="grid grid-cols-2 gap-4">

@@ -5,45 +5,173 @@ import api from '../../api';
 const ChefHome = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [dishes, setDishes] = useState([]);
+  const [newDish, setNewDish] = useState({ 
+    name: '', 
+    price: '', 
+    ingredients: '', 
+    description: '', 
+    image_url: '' 
+  });
+  const [loadingAI, setLoadingAI] = useState(false);
 
   useEffect(() => {
-    const fetchDishes = async () => {
-      try {
-        const res = await api.get('/staff/my_dishes');
-        setDishes(res.data);
-      } catch (err) {
-        console.error('Failed to fetch dishes');
-      }
-    };
     fetchDishes();
   }, []);
 
+  const fetchDishes = async () => {
+    try {
+      const res = await api.get('/staff/my_menu');
+      setDishes(res.data);
+    } catch (err) {
+      console.error('Failed to fetch dishes:', err);
+    }
+  };
+
+  const handleGenerateAI = async () => {
+    if (!newDish.ingredients) {
+      alert("Please enter ingredients first.");
+      return;
+    }
+    setLoadingAI(true);
+    try {
+      const res = await api.post('/staff/generate_ai_description', { ingredients: newDish.ingredients });
+      setNewDish({ ...newDish, description: res.data.suggested_description });
+    } catch (err) {
+      alert('AI Generation Failed');
+    } finally {
+      setLoadingAI(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/staff/add_dish', newDish);
+      setNewDish({ name: '', price: '', ingredients: '', description: '', image_url: '' });
+      fetchDishes();
+      alert('Dish added to menu!');
+    } catch (err) {
+      alert('Failed to add dish: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
+    <div className="p-8 max-w-7xl mx-auto space-y-8">
       <div className="bg-white/80 p-6 rounded-xl shadow border border-white/50 mb-8">
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Welcome, Chef {user.username}!</h1>
         <p className="text-gray-600">Manage your dishes and view your feedback here.</p>
       </div>
 
-      {/* Dishes Section */}
-      <div className="bg-white p-6 rounded-xl shadow-lg">
-        <h2 className="text-2xl font-bold mb-4 text-gray-800">My Dishes</h2>
-        {dishes.length === 0 ? (
-          <p className="text-gray-500 italic">You have not created any dishes yet.</p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {dishes.map(dish => (
-              <div key={dish.id} className="bg-gray-50 p-4 rounded-lg border">
-                <h3 className="font-bold text-lg text-gray-800">{dish.name}</h3>
-                <p className="text-gray-600">{dish.description}</p>
-                <span className="text-sm text-gray-500">Price: ${dish.price.toFixed(2)}</span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* ✅ NEW: Add Dish Form */}
+        <div className="bg-white p-6 rounded-xl shadow-lg lg:col-span-1 h-fit">
+          <h2 className="text-xl font-bold mb-4 text-gray-800">➕ New Dish Creation</h2>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Dish Name</label>
+              <input 
+                required 
+                className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" 
+                placeholder="e.g., Truffle Pasta"
+                value={newDish.name} 
+                onChange={e => setNewDish({...newDish, name: e.target.value})} 
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Price ($)</label>
+              <input 
+                required 
+                type="number" 
+                step="0.01"
+                className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" 
+                placeholder="22.50"
+                value={newDish.price} 
+                onChange={e => setNewDish({...newDish, price: e.target.value})} 
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Ingredients</label>
+              <textarea 
+                required 
+                className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" 
+                rows="3"
+                placeholder="e.g. Salmon, Lemon, Dill..."
+                value={newDish.ingredients} 
+                onChange={e => setNewDish({...newDish, ingredients: e.target.value})} 
+              />
+            </div>
+            
+            <button 
+              type="button" 
+              onClick={handleGenerateAI} 
+              disabled={loadingAI}
+              className="w-full bg-purple-600 text-white py-2 rounded-lg font-bold hover:bg-purple-700 transition flex justify-center items-center gap-2 disabled:opacity-50"
+            >
+              {loadingAI ? 'Generating...' : '✨ Generate Description with AI'}
+            </button>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Description</label>
+              <textarea 
+                required 
+                className="w-full border border-gray-300 p-3 rounded-lg bg-gray-50 focus:ring-2 focus:ring-purple-500 outline-none" 
+                rows="3"
+                placeholder="AI-generated or write your own..."
+                value={newDish.description} 
+                onChange={e => setNewDish({...newDish, description: e.target.value})} 
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Image URL (Optional)</label>
+              <input 
+                type="url"
+                className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" 
+                placeholder="https://example.com/image.jpg"
+                value={newDish.image_url} 
+                onChange={e => setNewDish({...newDish, image_url: e.target.value})} 
+              />
+            </div>
+            
+            <button 
+              type="submit"
+              className="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 transition shadow-lg"
+            >
+              ➕ Add to Menu
+            </button>
+          </form>
+        </div>
+
+        {/* ✅ PRESERVED: My Dishes Section */}
+        <div className="lg:col-span-2 space-y-6">
+          <h2 className="text-2xl font-bold text-gray-800">🍽️ My Active Menu</h2>
+          {dishes.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">You haven't created any dishes yet.</p>
+              <p className="text-gray-400 text-sm mt-2">Use the form on the left to add your first dish!</p>
+            </div>
+          ) : (
+            dishes.map(dish => (
+              <div key={dish.id} className="bg-white p-6 rounded-xl shadow border border-gray-200 flex justify-between items-start hover:shadow-lg transition">
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
+                  <p className="text-gray-500 text-sm mt-1 mb-3">{dish.description}</p>
+                  <div className="flex gap-4 text-sm">
+                    <span className="font-bold text-green-700">${dish.price}</span>
+                    <span className={`font-bold ${dish.rating < 2 ? 'text-red-600' : 'text-blue-600'}`}>
+                      Rating: {dish.rating.toFixed(1)} ⭐
+                    </span>
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
-        )}
+            ))
+          )}
+        </div>
       </div>
 
-      {/* Feedback Section */}
+      {/* ✅ PRESERVED: Feedback Section */}
       <div className="mt-8 bg-white p-6 rounded-xl shadow-lg">
         <h2 className="text-2xl font-bold mb-4 text-gray-800">Customer Feedback</h2>
         <div className="grid grid-cols-2 gap-4">

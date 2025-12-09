@@ -161,6 +161,35 @@ def dispute_complaint(complaint_id):
     
     return jsonify({'message': 'Dispute submitted. A manager will review it.'}), 200
 
+# ==================== GET STAFF FOR CUSTOMERS ====================
+
+@feedback_bp.route('/available_staff', methods=['GET'])
+@jwt_required()
+def get_available_staff():
+    """
+    Get all staff (chefs and delivery) that customers can file feedback about.
+    This is separate from /manager/employees because customers need access.
+    """
+    user = _get_current_user()
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+    
+    # Only customers and VIPs can access this
+    if user.role not in ['customer', 'vip']:
+        return jsonify({'error': 'This endpoint is for customers only'}), 403
+    
+    # Get all staff (including demoted ones, they can still receive feedback)
+    staff = User.query.filter(User.role.in_([
+        'chef', 'delivery', 'demoted_chef', 'demoted_delivery'
+    ])).all()
+    
+    return jsonify([{
+        'id': s.id,
+        'username': s.username,
+        'role': s.role,
+        'rating': round(s.avg_rating, 1)
+    } for s in staff]), 200
+
 # ==================== COMPLIMENTS ====================
 
 @feedback_bp.route('/file_compliment', methods=['POST'])

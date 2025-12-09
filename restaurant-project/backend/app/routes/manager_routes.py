@@ -93,11 +93,12 @@ def get_customers():
     
     customers = User.query.filter(User.role.in_(['customer', 'vip'])).all()
     
+    # ✅ CHANGE: Removed 'warnings' field - not needed for filing feedback
+    # ✅ CHANGE: Removed 'avg_rating' field - customers don't have ratings
     return jsonify([{
         'id': c.id,
         'username': c.username,
-        'role': c.role,
-        'warnings': c.warnings
+        'role': c.role
     } for c in customers]), 200
 
 @manager_bp.route('/promote/<int:user_id>', methods=['POST'])

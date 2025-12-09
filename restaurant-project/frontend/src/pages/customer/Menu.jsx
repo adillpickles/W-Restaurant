@@ -16,7 +16,11 @@ const ImageWithFallback = ({ src, alt, className }) => {
 
 const Menu = () => {
   const [dishes, setDishes] = useState([]);
-  const [cart, setCart] = useState([]);
+  // ✅ CHANGE 1: Load cart from localStorage on mount
+  const [cart, setCart] = useState(() => {
+    const savedCart = localStorage.getItem('cart');
+    return savedCart ? JSON.parse(savedCart) : [];
+  });
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [loading, setLoading] = useState(true);
 
@@ -34,6 +38,11 @@ const Menu = () => {
     fetchMenu();
   }, []);
 
+  // ✅ CHANGE 2: Save cart to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('cart', JSON.stringify(cart));
+  }, [cart]);
+
   const addToCart = (dish) => {
     setCart([...cart, dish]);
   };
@@ -48,7 +57,9 @@ const Menu = () => {
     try {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
       alert(`Success! Order #${res.data.order_id} placed.`);
+      // ✅ CHANGE 3: Clear cart from both state and localStorage
       setCart([]);
+      localStorage.removeItem('cart');
       const updatedUser = { ...user, wallet: res.data.new_balance };
       if (res.data.vip_status) updatedUser.role = 'vip';
       localStorage.setItem('user', JSON.stringify(updatedUser));
@@ -69,6 +80,7 @@ const Menu = () => {
   const discount = user.role === 'vip' ? subtotal * 0.05 : 0;
   const total = subtotal - discount;
 
+  // ✅ EVERYTHING BELOW STAYS EXACTLY THE SAME
   return (
     <div className="p-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
       {loading ? (
