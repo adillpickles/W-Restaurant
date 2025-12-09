@@ -5,6 +5,7 @@ const ManagerHome = () => {
   const [employees, setEmployees] = useState([]);
   const [complaints, setComplaints] = useState([]);
   const [compliments, setCompliments] = useState([]);
+  const [pendingBids, setPendingBids] = useState([]); // ✅ NEW
   const [activeTab, setActiveTab] = useState('overview');
 
   useEffect(() => {
@@ -14,20 +15,22 @@ const ManagerHome = () => {
 
   const fetchData = async () => {
     try {
-      const [empRes, compRes, compliRes] = await Promise.all([
+      // ✅ CHANGED: Added pending_assignments to the fetch
+      const [empRes, compRes, compliRes, bidsRes] = await Promise.all([
         api.get('/manager/employees'),
         api.get('/manager/complaints'),
-        api.get('/manager/compliments')
+        api.get('/manager/compliments'),
+        api.get('/manager/pending_assignments') // ✅ NEW
       ]);
       setEmployees(empRes.data);
       setComplaints(compRes.data);
       setCompliments(compliRes.data);
+      setPendingBids(bidsRes.data); // ✅ NEW
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
   };
 
-  // UPDATED: Changed to match backend /moderate endpoint
   const handleResolveComplaint = async (complaintId, action) => {
     const actionText = action === 'UPHOLD' ? 'uphold' : 'dismiss';
     if (!window.confirm(`Are you sure you want to ${actionText} this complaint?`)) {
@@ -37,7 +40,7 @@ const ManagerHome = () => {
     try {
       const res = await api.post('/manager/moderate', { 
         complaint_id: complaintId, 
-        action  // 'UPHOLD' or 'DISMISS'
+        action
       });
       alert(res.data.message);
       fetchData();
@@ -61,6 +64,27 @@ const ManagerHome = () => {
     }
   };
 
+  // ✅ NEW: Handle driver assignment
+  const handleAssignDriver = async (orderId, bidId, lowestAmount, bidAmount) => {
+    try {
+      // If not the lowest bid, require memo
+      if (bidAmount > lowestAmount) {
+        const memo = prompt('This is not the lowest bid. Please provide justification:');
+        if (!memo || memo.trim().length < 10) {
+          alert('Justification memo required (min 10 characters)');
+          return;
+        }
+        await api.post('/manager/assign_driver', { order_id: orderId, bid_id: bidId, memo });
+      } else {
+        await api.post('/manager/assign_driver', { order_id: orderId, bid_id: bidId });
+      }
+      alert('Driver assigned successfully!');
+      fetchData();
+    } catch (err) {
+      alert('Failed to assign driver: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
   const formatDate = (isoString) => {
     const date = new Date(isoString);
     return date.toLocaleDateString('en-US', {
@@ -74,7 +98,7 @@ const ManagerHome = () => {
     <div className="p-8 max-w-6xl mx-auto">
       <h1 className="text-3xl font-bold mb-8 text-gray-800">Manager Dashboard</h1>
 
-      {/* Tabs */}
+      {/* Tabs - ✅ ADDED DELIVERIES TAB */}
       <div className="flex gap-2 mb-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('overview')}
@@ -116,6 +140,17 @@ const ManagerHome = () => {
         >
           ⭐ Compliments ({compliments.filter(c => c.status === 'PENDING').length})
         </button>
+        {/* ✅ NEW: Deliveries Tab */}
+        <button
+          onClick={() => setActiveTab('deliveries')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'deliveries'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          🚚 Deliveries ({pendingBids.length})
+        </button>
       </div>
 
       {/* Overview Tab */}
@@ -143,7 +178,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* Employees Tab */}
+      {/* Employees Tab - UNCHANGED */}
       {activeTab === 'employees' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Employee Management</h2>
@@ -186,7 +221,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* Complaints Tab */}
+      {/* Complaints Tab - UNCHANGED */}
       {activeTab === 'complaints' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Complaint Management</h2>
@@ -279,7 +314,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* Compliments Tab */}
+      {/* Compliments Tab - UNCHANGED */}
       {activeTab === 'compliments' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Compliment Management</h2>
@@ -355,6 +390,73 @@ const ManagerHome = () => {
                   )}
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ✅ NEW: Deliveries Tab */}
+      {activeTab === 'deliveries' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">Delivery Bid Approval</h2>
+          
+          {pendingBids.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">No pending delivery bids</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {pendingBids.map(order => {
+                const lowestBid = Math.min(...order.bids.map(b => b.amount));
+                
+                return (
+                  <div key={order.order_id} className="bg-white p-6 rounded-xl shadow border border-gray-200">
+                    <div className="mb-4">
+                      <h3 className="text-xl font-bold text-gray-800">
+                        Order #{order.order_id}
+                        <span className="ml-3 text-sm text-gray-600">Customer: {order.customer}</span>
+                      </h3>
+                    </div>
+
+                    <div className="space-y-3">
+                      {order.bids.map(bid => (
+                        <div 
+                          key={bid.id} 
+                          className={`p-4 rounded-lg border-2 flex justify-between items-center ${
+                            bid.amount === lowestBid 
+                              ? 'bg-green-50 border-green-300' 
+                              : 'bg-gray-50 border-gray-200'
+                          }`}
+                        >
+                          <div>
+                            <span className="font-bold text-gray-800">
+                              Driver ID: {bid.driver}
+                            </span>
+                            <span className="ml-4 text-2xl font-bold text-green-700">
+                              ${bid.amount.toFixed(2)}
+                            </span>
+                            {bid.amount === lowestBid && (
+                              <span className="ml-3 bg-green-600 text-white text-xs px-2 py-1 rounded font-bold">
+                                Lowest Bid
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => handleAssignDriver(order.order_id, bid.id, lowestBid, bid.amount)}
+                            className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition"
+                          >
+                            Approve
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-4 bg-yellow-50 border border-yellow-200 text-yellow-800 p-3 rounded text-sm">
+                      ⚠️ <strong>Note:</strong> If you approve a bid that is not the lowest, you'll be asked for justification.
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
