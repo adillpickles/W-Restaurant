@@ -25,11 +25,13 @@ with app.app_context():
     driver.set_password('password')
 
     # Customers
-    vip = User(username='JohnDoeVIP', email='john@test.com', role='vip', wallet_balance=500.00, total_spent=1200.00)
+    vip = User(username='JohnDoeVIP', email='john@test.com', role='vip', wallet_balance=500.00,
+               total_spent=1200.00, orders_count=5, vip_orders_count=2)
     vip.set_password('password')
 
     # "Reckless" User (Low balance to trigger warning demo)
-    broke_user = User(username='RecklessRob', email='rob@test.com', role='customer', wallet_balance=5.00, warnings=2)
+    broke_user = User(username='RecklessRob', email='rob@test.com', role='customer', wallet_balance=5.00,
+                      warnings=2, orders_count=2, vip_orders_count=0)
     broke_user.set_password('password')
 
     db.session.add_all([mgr, chef, bad_chef, driver, vip, broke_user])

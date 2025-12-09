@@ -69,11 +69,25 @@ def place_order():
     # 4. Process Transaction [cite: 984]
     user.wallet_balance = (user.wallet_balance or 0) - total_price
     user.total_spent = (user.total_spent or 0) + total_price
+    user.orders_count += 1
 
-    # 5. VIP Upgrade Logic [cite: 982]
-    # "Spend > $100... become VIP"
-    if user.role == 'customer' and user.total_spent > 100:
-        user.role = 'vip'
+    # 5. VIP Related [cite: 982]
+    # Track amount of VIP orders, every 3 order -> 1 free delivery
+    # TBD: Check if current delivery is free: (vip_orders_count % 3 == 0)
+    if user.role == 'vip':
+        user.vip_orders_count += 1
+
+    # Spend > $100 -> become VIP
+    # Place 3 or more orders -> become VIP
+    vip_message = ''
+    if user.role == 'customer':
+        if user.total_spent > 100:
+            user.role = 'vip'
+            vip_message = 'Congratulations! You became a VIP after spending over $100!'
+        if user.orders_count >= 3:
+            user.role = 'vip'
+            vip_message = 'Congratulations! You became a VIP for ordering 3 times!'
+
 
     # 6. Create Order [cite: 985]
     new_order = Order(
@@ -91,6 +105,7 @@ def place_order():
 
     return jsonify({
         'message': 'Order placed successfully! Delivery bidding started.',
+        'become_vip_message': vip_message,
         'order_id': new_order.id,
         'new_balance': user.wallet_balance,
         'vip_status': user.role == 'vip'

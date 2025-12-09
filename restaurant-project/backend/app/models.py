@@ -24,6 +24,7 @@ class User(db.Model):
     
     # [cite_start]VIP Logic Tracking [cite: 22]
     total_spent = db.Column(db.Float, default=0.0)
+    orders_count = db.Column(db.Integer, default=0) # For tracking order counts to promote as VIP when reaches 3+
     vip_orders_count = db.Column(db.Integer, default=0) # For "Free delivery every 3rd order"
     
     # [cite_start]Reputation System [cite: 4]

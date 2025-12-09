@@ -59,7 +59,7 @@ const Menu = () => {
   const placeOrder = async () => {
     try {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
-      alert(`Success! Order #${res.data.order_id} placed.`);
+      alert(`Success! Order #${res.data.order_id} placed. ${res.data.become_vip_message}`);
       // ✅ FIX: Clear user-specific cart
       setCart([]);
       localStorage.removeItem(cartKey);
