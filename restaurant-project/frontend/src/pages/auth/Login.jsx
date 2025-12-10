@@ -21,9 +21,9 @@ const Login = () => {
       // 2. Role-Based Redirect
       const role = res.data.user.role;
       if (role === 'manager') navigate('/manager');
-      else if (role === 'chef') navigate('/chef');
+      else if (role === 'chef' || role === 'demoted_chef') navigate('/chef');
       // FIX: The route in App.jsx is defined as "/delivery", not "/driver"
-      else if (role === 'delivery') navigate('/delivery');
+      else if (role === 'delivery' || role === 'demoted_delivery') navigate('/delivery');
       else navigate('/customer'); // Customers & VIPs
 
     } catch (err) {

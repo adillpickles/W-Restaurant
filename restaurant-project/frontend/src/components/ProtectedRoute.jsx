@@ -22,6 +22,15 @@ const ProtectedRoute = ({ children, role, roles }) => {
     return children;
   }
 
+  //  NEW: Allow demoted chefs and delivery to access their respective routes
+  if (role === 'chef' && (user.role === 'chef' || user.role === 'demoted_chef')) {
+    return children;
+  }
+
+  if (role === 'delivery' && (user.role === 'delivery' || user.role === 'demoted_delivery')) {
+    return children;
+  }
+
   if (role && user.role !== role) {
     return <Navigate to="/login" />;
   }
