@@ -38,6 +38,10 @@ const CustomerHome = () => {
     fetchData();
   }, []);
 
+  // fix wrong warning limit shown for vip
+  let max_warnings = 3;
+  if (user.role === 'vip') {max_warnings = 2;}
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
       {/* Header Section */}
@@ -57,7 +61,7 @@ const CustomerHome = () => {
               </span>
             </div>
           )}
-          <WarningBadge count={user.warnings} />
+          <WarningBadge count={user.warnings} max_warnings={max_warnings} />
         </div>
       </div>
 

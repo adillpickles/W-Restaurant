@@ -89,10 +89,10 @@ def place_order():
     # Track amount of VIP orders, every 3 order -> 1 free delivery
     is_free = False
     if user.role == 'vip':
+        user.vip_orders_count += 1 # increment before 3-order check for clear logic
         # If this is the 3rd, 6th, 9th order... it is free delivery
-        if (user.vip_orders_count + 1) % 3 == 0:
+        if user.vip_orders_count % 3 == 0:
             is_free = True
-        user.vip_orders_count += 1
 
     # Spend > $100 -> become VIP
     # Place 3 or more orders -> become VIP
