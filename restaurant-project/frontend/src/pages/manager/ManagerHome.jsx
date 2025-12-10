@@ -6,6 +6,7 @@ const ManagerHome = () => {
   const [complaints, setComplaints] = useState([]);
   const [compliments, setCompliments] = useState([]);
   const [pendingBids, setPendingBids] = useState([]); // ✅ NEW
+  const [pendingUsers, setPendingUsers] = useState([]); // New 
   const [activeTab, setActiveTab] = useState('overview');
 
   useEffect(() => {
@@ -15,17 +16,19 @@ const ManagerHome = () => {
 
   const fetchData = async () => {
     try {
-      // ✅ CHANGED: Added pending_assignments to the fetch
-      const [empRes, compRes, compliRes, bidsRes] = await Promise.all([
+      // ✅ CHANGED: Added pending_users to the fetch
+      const [empRes, compRes, compliRes, bidsRes, pendingRes] = await Promise.all([
         api.get('/manager/employees'),
         api.get('/manager/complaints'),
         api.get('/manager/compliments'),
-        api.get('/manager/pending_assignments') // ✅ NEW
+        api.get('/manager/pending_assignments'),
+        api.get('/manager/pending_users') // ✅ NEW
       ]);
       setEmployees(empRes.data);
       setComplaints(compRes.data);
       setCompliments(compliRes.data);
-      setPendingBids(bidsRes.data); // ✅ NEW
+      setPendingBids(bidsRes.data);
+      setPendingUsers(pendingRes.data); // ✅ NEW
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
@@ -82,6 +85,16 @@ const ManagerHome = () => {
       fetchData();
     } catch (err) {
       alert('Failed to assign driver: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
+  const handleApproveUser = async (userId, action) => {
+    try {
+      await api.post('/manager/approve_user', { user_id: userId, action });
+      alert(action === 'APPROVE' ? 'User Approved' : 'User Rejected');
+      fetchData();
+    } catch (err) {
+      alert('Action failed');
     }
   };
 
@@ -150,6 +163,16 @@ const ManagerHome = () => {
           }`}
         >
           🚚 Deliveries ({pendingBids.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('approvals')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'approvals'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          ✅ Approvals ({pendingUsers.length})
         </button>
       </div>
 
@@ -457,6 +480,43 @@ const ManagerHome = () => {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ✅ NEW: Approvals Tab */}
+      {activeTab === 'approvals' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">New User Approvals</h2>
+          {pendingUsers.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">No pending registrations</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {pendingUsers.map(u => (
+                <div key={u.id} className="bg-white p-6 rounded-xl shadow border border-gray-200 flex justify-between items-center">
+                  <div>
+                    <h3 className="font-bold text-lg text-gray-800">{u.username}</h3>
+                    <p className="text-gray-600">{u.email}</p>
+                  </div>
+                  <div className="flex gap-3">
+                    <button 
+                      onClick={() => handleApproveUser(u.id, 'APPROVE')}
+                      className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700"
+                    >
+                      Approve
+                    </button>
+                    <button 
+                      onClick={() => handleApproveUser(u.id, 'REJECT')}
+                      className="bg-red-600 text-white px-4 py-2 rounded font-bold hover:bg-red-700"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

@@ -215,7 +215,11 @@ def get_public_menu():
         # Fetch all active dishes
         dishes = Dish.query.filter_by(is_active=True).all()
 
-        # Return simple list
+        # FIX: Sort by Popularity (rating_count) and Quality (average_rating)
+        # This ensures visitors see the "Most Popular" and "Highest Rated" first.
+        dishes.sort(key=lambda x: (x.rating_count, x.average_rating), reverse=True)
+
+        # Return sorted list
         return jsonify([{
             'id': d.id,
             'name': d.name,

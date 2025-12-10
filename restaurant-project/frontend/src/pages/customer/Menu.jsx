@@ -20,7 +20,8 @@ const Menu = () => {
   const [loading, setLoading] = useState(true);
   
   // ✅ FIX: Make cart user-specific
-  const cartKey = `cart_${user.id}`; // Each user gets their own cart key
+  // FIX: Handle Visitor cart (user is null) 
+  const cartKey = user ? `cart_${user.id}` : 'cart_guest';
   
   const [cart, setCart] = useState(() => {
     const savedCart = localStorage.getItem(cartKey);
@@ -90,8 +91,14 @@ const Menu = () => {
       ) : (
         <>
           <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {dishes.map(dish => (
-              <div key={dish.id} className="bg-white rounded-xl shadow overflow-hidden hover:shadow-lg transition">
+            {dishes.map((dish, index) => (
+              <div key={dish.id} className="bg-white rounded-xl shadow overflow-hidden hover:shadow-lg transition relative">
+                {/* FIX: Show Popular Badge for Top 3 items if user is a Visitor */}
+                {!user && index < 3 && (
+                  <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
+                    🔥 Most Popular
+                  </div>
+                )}
                 <ImageWithFallback src={dish.image_url} alt={dish.name} className="w-full h-48 object-cover" />
                 <div className="p-4">
                   <div className="flex justify-between items-start">

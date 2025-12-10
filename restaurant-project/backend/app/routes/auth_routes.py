@@ -46,13 +46,14 @@ def register():
         return jsonify({'error': 'Email already in use.'}), 400
 
     # 5. Create User
-    new_user = User(username=data['username'], email=data['email'], role='customer')
+    # FIX: Set role to 'pending' so Manager must approve
+    new_user = User(username=data['username'], email=data['email'], role='pending')
     new_user.set_password(data['password'])
     
     db.session.add(new_user)
     db.session.commit()
     
-    return jsonify({'message': 'Registration successful! You may now log in.'}), 201
+    return jsonify({'message': 'Registration successful! Please wait for Manager approval.'}), 201
 
 @auth_bp.route('/login', methods=['POST'])
 def login():
@@ -65,6 +66,10 @@ def login():
     # Check Blacklist/Fired Status
     if user.is_blacklisted:
         return jsonify({'error': 'Your account has been terminated/blacklisted.'}), 403
+
+    # FIX: Block Pending Users
+    if user.role == 'pending':
+        return jsonify({'error': 'Account pending Manager approval.'}), 403
 
     # Check Deregistration (3 Warnings)
     if user.role in ['customer', 'vip'] and user.warnings >= 3:

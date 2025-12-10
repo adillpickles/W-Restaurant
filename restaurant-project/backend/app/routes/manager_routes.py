@@ -324,3 +324,52 @@ def resolve_compliment(compliment_id):
         compliment.status = 'REJECTED'
         db.session.commit()
         return jsonify({'message': 'Compliment rejected'}), 200
+    
+# ==================== REGISTRATION MANAGEMENT ====================
+
+@manager_bp.route('/pending_users', methods=['GET'])
+@jwt_required()
+def get_pending_users():
+    """Get all users waiting for approval."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    pending = User.query.filter_by(role='pending').all()
+    
+    return jsonify([{
+        'id': u.id,
+        'username': u.username,
+        'email': u.email
+    } for u in pending]), 200
+
+@manager_bp.route('/approve_user', methods=['POST'])
+@jwt_required()
+def approve_user():
+    """Approve or Reject a pending user."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    data = request.json
+    target_user = User.query.get(data.get('user_id'))
+    action = data.get('action') # 'APPROVE' or 'REJECT'
+    
+    if not target_user:
+        return jsonify({'error': 'User not found'}), 404
+        
+    if target_user.role != 'pending':
+        return jsonify({'error': 'User is not pending'}), 400
+        
+    if action == 'APPROVE':
+        target_user.role = 'customer'
+        db.session.commit()
+        return jsonify({'message': f'User {target_user.username} approved as Customer.'}), 200
+        
+    elif action == 'REJECT':
+        # Delete the account entirely so they can try again or just go away
+        db.session.delete(target_user)
+        db.session.commit()
+        return jsonify({'message': 'User registration rejected and removed.'}), 200
+        
+    return jsonify({'error': 'Invalid action'}), 400
