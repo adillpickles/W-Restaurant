@@ -8,11 +8,30 @@ const ManagerHome = () => {
   const [pendingBids, setPendingBids] = useState([]); // ✅ NEW
   const [pendingUsers, setPendingUsers] = useState([]); // New 
   const [activeTab, setActiveTab] = useState('overview');
+  // New Employee State
+  const [newEmployee, setNewEmployee] = useState({ username: '', email: '', password: '', role: 'chef', salary: '' });
 
   useEffect(() => {
     fetchData();
     // eslint-disable-next-line
   }, []);
+
+  const handleHire = async (e) => {
+    e.preventDefault();
+    if (!newEmployee.username || !newEmployee.email || !newEmployee.password || !newEmployee.salary) {
+      alert("All fields are required");
+      return;
+    }
+
+    try {
+      await api.post('/manager/hire', newEmployee);
+      alert(`Hired ${newEmployee.username} as ${newEmployee.role}`);
+      setNewEmployee({ username: '', email: '', password: '', role: 'chef', salary: '' });
+      fetchData();
+    } catch (err) {
+      alert('Hiring failed: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -201,10 +220,54 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* Employees Tab - UNCHANGED */}
+      {/* Employees Tab */}
       {activeTab === 'employees' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Employee Management</h2>
+
+          {/* Hire Form */}
+          <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-8">
+            <h3 className="font-bold text-lg mb-4 text-gray-700">➕ Hire New Staff</h3>
+            <form onSubmit={handleHire} className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <input 
+                placeholder="Username" 
+                className="p-2 border rounded"
+                value={newEmployee.username}
+                onChange={e => setNewEmployee({...newEmployee, username: e.target.value})}
+              />
+              <input 
+                placeholder="Email" 
+                type="email"
+                className="p-2 border rounded"
+                value={newEmployee.email}
+                onChange={e => setNewEmployee({...newEmployee, email: e.target.value})}
+              />
+              <input 
+                placeholder="Password" 
+                className="p-2 border rounded"
+                value={newEmployee.password}
+                onChange={e => setNewEmployee({...newEmployee, password: e.target.value})}
+              />
+              <input 
+                placeholder="Salary ($)" 
+                type="number"
+                className="p-2 border rounded"
+                value={newEmployee.salary}
+                onChange={e => setNewEmployee({...newEmployee, salary: e.target.value})}
+              />
+              <select 
+                className="p-2 border rounded"
+                value={newEmployee.role}
+                onChange={e => setNewEmployee({...newEmployee, role: e.target.value})}
+              >
+                <option value="chef">Chef</option>
+                <option value="delivery">Delivery</option>
+              </select>
+              <button type="submit" className="bg-green-600 text-white font-bold py-2 rounded md:col-span-5 hover:bg-green-700">
+                Hire Employee
+              </button>
+            </form>
+          </div>
           
           {employees.length === 0 ? (
             <div className="bg-white p-12 rounded-xl shadow text-center">

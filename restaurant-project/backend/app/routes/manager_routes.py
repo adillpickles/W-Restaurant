@@ -44,6 +44,13 @@ def assign_driver():
     # Check Memo Requirement
     if winning_bid.amount > lowest_amount and not data.get('memo'):
         return jsonify({'error': 'Justification Memo required for choosing a higher bid.'}), 400
+
+    # FIX: Check if customer can afford this bid (Prevent Negative Wallet)
+    customer = order.customer
+    if not order.is_free_delivery and customer.wallet_balance < winning_bid.amount:
+        return jsonify({
+            'error': f'Customer cannot afford this delivery fee (${winning_bid.amount}). Balance: ${customer.wallet_balance}'
+        }), 400
         
     # Assign
     order.status = 'ASSIGNED'
@@ -109,6 +116,36 @@ def get_customers():
         'username': c.username,
         'role': c.role
     } for c in customers]), 200
+
+@manager_bp.route('/hire', methods=['POST'])
+@jwt_required()
+def hire_employee():
+    """
+    Manager creates a new employee account directly.
+    """
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    data = request.json
+    
+    # Validation
+    if User.query.filter_by(email=data['email']).first():
+        return jsonify({'error': 'Email already exists'}), 400
+        
+    new_emp = User(
+        username=data['username'],
+        email=data['email'],
+        role=data['role'], # 'chef' or 'delivery'
+        salary=float(data['salary']),
+        avg_rating=5.0
+    )
+    new_emp.set_password(data['password'])
+    
+    db.session.add(new_emp)
+    db.session.commit()
+    
+    return jsonify({'message': 'Employee hired successfully.'})
 
 @manager_bp.route('/promote/<int:user_id>', methods=['POST'])
 @jwt_required()

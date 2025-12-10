@@ -101,10 +101,37 @@ def add_kb():
     db.session.commit()
     return jsonify({'message': 'Knowledge Base updated.'})
 
+@staff_bp.route('/remove_dish/<int:dish_id>', methods=['DELETE'])
+@jwt_required()
+def remove_dish(dish_id):
+    """
+    Chef disables a dish (Soft Delete).
+    """
+    current_user_id = int(get_jwt_identity())
+    
+    # Find dish and ensure it belongs to this chef
+    dish = Dish.query.filter_by(id=dish_id, chef_id=current_user_id).first()
+    
+    if not dish:
+        return jsonify({'error': 'Dish not found or unauthorized'}), 404
+        
+    # Soft delete (set is_active to False)
+    dish.is_active = False
+    db.session.commit()
+    
+    return jsonify({'message': 'Dish removed from menu.'})
+
 @staff_bp.route('/kb/<int:id>', methods=['DELETE'])
 @jwt_required()
 def delete_kb(id):
     """Delete a KB entry."""
+    # FIX: Only Managers can delete KB entries
+    current_user_id = int(get_jwt_identity())
+    user = User.query.get(current_user_id)
+    
+    if user.role != 'manager':
+        return jsonify({'error': 'Only Managers can delete Knowledge Base entries.'}), 403
+
     entry = KnowledgeBase.query.get(id)
     if entry:
         db.session.delete(entry)

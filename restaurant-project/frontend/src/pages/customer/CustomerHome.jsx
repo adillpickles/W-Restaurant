@@ -48,9 +48,14 @@ const CustomerHome = () => {
         </div>
         <div className="text-right">
           {user.role === 'vip' && (
-            <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide border border-yellow-200 shadow-sm mb-2 inline-block">
-              VIP Member
-            </span>
+            <div className="flex flex-col items-end gap-1 mb-2">
+              <span className="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide border border-yellow-200 shadow-sm inline-block">
+                ⭐ VIP Member
+              </span>
+              <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded border border-green-200">
+                🚚 Next Free Delivery in: {3 - ((user.vip_orders_count || 0) % 3)} orders
+              </span>
+            </div>
           )}
           <WarningBadge count={user.warnings} />
         </div>

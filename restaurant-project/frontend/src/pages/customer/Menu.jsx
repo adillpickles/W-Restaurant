@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api';
+
 
 // Image component with fallback for missing or error images
 const ImageWithFallback = ({ src, alt, className }) => {
@@ -82,7 +84,8 @@ const Menu = () => {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + item.price, 0);
-  const discount = user.role === 'vip' ? subtotal * 0.05 : 0;
+  // FIX: Safe access for Visitor (user might be null)
+  const discount = user?.role === 'vip' ? subtotal * 0.05 : 0;
   const total = subtotal - discount;
 
   return (
@@ -145,7 +148,8 @@ const Menu = () => {
                     <span>Subtotal</span>
                     <span>${subtotal.toFixed(2)}</span>
                   </div>
-                  {user.role === 'vip' && (
+                  {/* FIX: Only show discount if user exists AND is VIP */}
+                  {user?.role === 'vip' && (
                     <div className="flex justify-between text-green-600 font-bold">
                       <span>VIP Discount (5%)</span>
                       <span>-${discount.toFixed(2)}</span>
@@ -156,15 +160,25 @@ const Menu = () => {
                     <span>${total.toFixed(2)}</span>
                   </div>
                 </div>
-                <button 
-                  onClick={placeOrder}
-                  className={`w-full py-3 rounded-lg font-bold text-white transition shadow-lg ${user.wallet < total ? 'bg-red-500 hover:bg-red-600 animate-pulse' : 'bg-green-600 hover:bg-green-700'}`}
-                >
-                  {user.wallet < total ? `Place Order (⚠️ Risky: Insufficient Funds)` : 'Place Order'}
-                </button>
-                <p className="text-xs text-center text-gray-500 mt-2">
-                  Available Wallet Balance: ${user.wallet.toFixed(2)}
-                </p>
+
+                {/* FIX: Show Login button for Visitors, Place Order for Users */}
+                {!user ? (
+                  <Link to="/login" className="block w-full bg-primary-red text-white text-center py-3 rounded-lg font-bold hover:bg-red-700 transition shadow-lg">
+                    Log in to Order
+                  </Link>
+                ) : (
+                  <>
+                    <button 
+                      onClick={placeOrder}
+                      className={`w-full py-3 rounded-lg font-bold text-white transition shadow-lg ${user.wallet < total ? 'bg-red-500 hover:bg-red-600 animate-pulse' : 'bg-green-600 hover:bg-green-700'}`}
+                    >
+                      {user.wallet < total ? `Place Order (⚠️ Risky: Insufficient Funds)` : 'Place Order'}
+                    </button>
+                    <p className="text-xs text-center text-gray-500 mt-2">
+                      Available Wallet Balance: ${user.wallet.toFixed(2)}
+                    </p>
+                  </>
+                )}
               </div>
             )}
           </div>

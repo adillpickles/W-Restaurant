@@ -170,6 +170,27 @@ def rate_dish():
     if not dish:
         return jsonify({'error': 'Dish not found'}), 404
 
+    # FIX: Verify user actually ordered this dish and it was DELIVERED
+    # Join Order -> order_items -> Dish to find if this user bought this dish
+    # and if that specific order is 'DELIVERED'
+    
+    # This query checks: 
+    # 1. Does an order exist for this user?
+    # 2. Is that order 'DELIVERED'?
+    # 3. Is this dish in that order?
+    has_valid_order = False
+    user_orders = Order.query.filter_by(customer_id=get_jwt_identity(), status='DELIVERED').all()
+    
+    for o in user_orders:
+        for item in o.items:
+            if item.id == dish_id:
+                has_valid_order = True
+                break
+        if has_valid_order: break
+        
+    if not has_valid_order:
+        return jsonify({'error': 'You can only rate dishes from delivered orders.'}), 400
+
     # Update Average Rating
     dish.rating_sum = (dish.rating_sum or 0) + rating
     dish.rating_count = (dish.rating_count or 0) + 1

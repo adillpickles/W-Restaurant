@@ -92,6 +92,9 @@ def login():
             'username': user.username,
             'wallet': user.wallet_balance,
             'warnings': user.warnings,
-            'vip_status': user.role == 'vip'
+            'vip_status': user.role == 'vip',
+            'vip_orders_count': user.vip_orders_count, # ADDED
+            'salary': user.salary,
+            'rating': user.avg_rating    # Added
         }
     })
