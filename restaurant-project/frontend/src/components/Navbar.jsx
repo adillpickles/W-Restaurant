@@ -68,7 +68,7 @@ const Navbar = () => {
             )}
 
             {/* Chef Links */}
-            {user.role === 'chef' && (
+            {(user.role === 'chef' || user.role === 'demoted_chef') && (
               <>
                 <Link to="/chef" className="hover:text-primary-red">Dashboard</Link>
                 <Link to="/staff/kb" className="hover:text-primary-red">Brain 🧠</Link>
@@ -77,7 +77,7 @@ const Navbar = () => {
             )}
 
             {/* Delivery Links */}
-            {user.role === 'delivery' && (
+            {(user.role === 'delivery' || user.role === 'demoted_delivery') && (
               <>
                 <Link to="/delivery" className="hover:text-primary-red">Dashboard</Link>
                 <Link to="/staff/kb" className="hover:text-primary-red">Brain 🧠</Link>

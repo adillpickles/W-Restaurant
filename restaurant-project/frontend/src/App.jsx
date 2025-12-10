@@ -38,20 +38,20 @@ function App() {
           <Route path="/customer/feedback" element={<ProtectedRoute role="customer"><MyFeedback /></ProtectedRoute>} />
 
           {/* Chef Routes */}
-          <Route path="/chef" element={<ProtectedRoute role="chef"><ChefHome /></ProtectedRoute>} />
-          <Route path="/chef/file-feedback" element={<ProtectedRoute role="chef"><FileFeedback /></ProtectedRoute>} />
-          <Route path="/chef/feedback" element={<ProtectedRoute role="chef"><MyFeedback /></ProtectedRoute>} />
+          <Route path="/chef" element={<ProtectedRoute roles={['chef', 'demoted_chef']}><ChefHome /></ProtectedRoute>} />
+          <Route path="/chef/file-feedback" element={<ProtectedRoute roles={['chef', 'demoted_chef']}><FileFeedback /></ProtectedRoute>} />
+          <Route path="/chef/feedback" element={<ProtectedRoute roles={['chef', 'demoted_chef']}><MyFeedback /></ProtectedRoute>} />
 
           {/* Delivery Routes */}
-          <Route path="/delivery" element={<ProtectedRoute role="delivery"><DeliveryHome /></ProtectedRoute>} />
-          <Route path="/delivery/file-feedback" element={<ProtectedRoute role="delivery"><FileFeedback /></ProtectedRoute>} />
-          <Route path="/delivery/feedback" element={<ProtectedRoute role="delivery"><MyFeedback /></ProtectedRoute>} />
+          <Route path="/delivery" element={<ProtectedRoute roles={['delivery', 'demoted_delivery']}><DeliveryHome /></ProtectedRoute>} />
+          <Route path="/delivery/file-feedback" element={<ProtectedRoute roles={['delivery', 'demoted_delivery']}><FileFeedback /></ProtectedRoute>} />
+          <Route path="/delivery/feedback" element={<ProtectedRoute roles={['delivery', 'demoted_delivery']}><MyFeedback /></ProtectedRoute>} />
 
           {/* Manager Routes */}
           <Route path="/manager" element={<ProtectedRoute role="manager"><ManagerHome /></ProtectedRoute>} />
 
           {/* NEW: Knowledge Base (Chefs & Delivery) */}
-          <Route path="/staff/kb" element={<ProtectedRoute roles={['chef', 'delivery', 'manager']}><KnowledgeBase /></ProtectedRoute>} />
+          <Route path="/staff/kb" element={<ProtectedRoute roles={['chef', 'delivery', 'manager', 'demoted_chef', 'demoted_delivery']}><KnowledgeBase /></ProtectedRoute>} />
 
           {/* Forum - All Roles */}
           <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery']}><Forum /></ProtectedRoute>} />
