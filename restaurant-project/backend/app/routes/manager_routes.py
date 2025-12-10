@@ -213,16 +213,36 @@ def resolve_complaint():
         target = complaint.target
         target.warnings += complaint.weight
         
+        # Decrease rating based on complaint weight (0.1 for customer, 0.2 for VIP)
+        rating_decrease = 0.1 * complaint.weight
+        target.avg_rating = max(0.0, target.avg_rating - rating_decrease)  # Don't go below 0
+        
         # Check for consequences
         if target.role in ['chef', 'delivery']:
-            # Employee warnings
+            # Employee warnings and rating checks
+            should_demote = False
+            demotion_reason = ''
+            
+            # Check if should demote due to warnings (3 warnings = demotion)
             if target.warnings >= 3:
+                should_demote = True
+                demotion_reason = 'warnings'
+            
+            # Check if should demote due to low rating (rating < 2.0 = demotion)
+            if target.avg_rating < 2.0:
+                should_demote = True
+                if demotion_reason:
+                    demotion_reason += ' and low rating'
+                else:
+                    demotion_reason = 'low rating'
+            
+            if should_demote:
                 # Demote
                 if target.demotion_count >= 1:
                     # Second demotion = fire
                     target.is_blacklisted = True
                     target.role = 'fired'
-                    msg = f'Complaint upheld. {target.username} has been fired (2nd demotion).'
+                    msg = f'Complaint upheld. {target.username} has been fired (2nd demotion due to {demotion_reason}). Rating decreased by {rating_decrease:.1f}.'
                 else:
                     # First demotion
                     target.demotion_count += 1
@@ -231,9 +251,9 @@ def resolve_complaint():
                         target.role = 'demoted_chef'
                     elif target.role == 'delivery':
                         target.role = 'demoted_delivery'
-                    msg = f'Complaint upheld. {target.username} has been demoted (warnings: {complaint.weight}).'
+                    msg = f'Complaint upheld. {target.username} has been demoted (due to {demotion_reason}). Rating decreased by {rating_decrease:.1f}.'
             else:
-                msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}).'
+                msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}). Rating decreased by {rating_decrease:.1f}.'
         
         elif target.role in ['customer', 'vip']:
             # VIP Demotion Rule: 2 Warnings -> Demote to Customer, Clear Warnings
@@ -246,18 +266,18 @@ def resolve_complaint():
                 target.orders_count = 0
                 target.vip_orders_count = 0
 
-                msg = f'Complaint upheld. VIP {target.username} has reached 2 warnings and is demoted to standard Customer.'
+                msg = f'Complaint upheld. VIP {target.username} has reached 2 warnings and is demoted to standard Customer. Rating decreased by {rating_decrease:.1f}.'
             
             # Standard Customer Rule: 3 Warnings -> Deregister
             elif target.warnings >= 3:
                 # Blacklist customer
                 target.is_blacklisted = True
                 target.role = 'deregistered'
-                msg = f'Complaint upheld. {target.username} has been blacklisted (3 warnings).'
+                msg = f'Complaint upheld. {target.username} has been blacklisted (3 warnings). Rating decreased by {rating_decrease:.1f}.'
             else:
-                msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}).'
+                msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}). Rating decreased by {rating_decrease:.1f}.'
         else:
-            msg = f'Complaint upheld. Warning issued (weight: {complaint.weight}).'
+            msg = f'Complaint upheld. Warning issued (weight: {complaint.weight}). Rating decreased by {rating_decrease:.1f}.'
         
         db.session.commit()
         return jsonify({'message': msg}), 200
