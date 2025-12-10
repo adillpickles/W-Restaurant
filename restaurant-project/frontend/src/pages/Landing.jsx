@@ -16,9 +16,16 @@ const Landing = () => {
           Experience the future of dining. AI-curated menus, seamless delivery, and a community-driven culinary journey.
         </p>
 
-        <div className="flex gap-4 justify-center mt-8">
+         <div className="flex gap-4 justify-center mt-8">
+          {/* FIX: Add Guest Browse Button */}
           <Link 
-            to="/login" 
+            to="/menu" 
+            className="bg-white text-gray-900 px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg"
+          >
+            Browse Menu
+          </Link>
+          <Link 
+            to="/login"
             className="bg-primary-red hover:bg-red-700 text-white px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg"
           >
             Log In

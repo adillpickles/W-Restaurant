@@ -1,4 +1,5 @@
 import random
+from app.models import KnowledgeBase
 from ollama import Client
 api_key = '038f3af44b2749e5a45f53428fb8145b.trULo40GtChSqEjY1CvFHUaH'
 # the Ollama key is free and is subject to encryption/deletion/change after release
@@ -22,11 +23,16 @@ def get_ai_chat_response(question):
     """
     question_lower = question.lower()
     
-    # 1. Local Search
-    for entry in LOCAL_KB:
-        for keyword in entry['keywords']:
-            if keyword in question_lower:
-                return {"source": "local_kb", "answer": entry['answer']}
+    # 1. Local Search (Database)
+    # Fetch all entries from DB
+    kb_entries = KnowledgeBase.query.all()
+    
+    for entry in kb_entries:
+        # Keywords are stored as string "tag1, tag2", so split them
+        keywords = [k.strip().lower() for k in entry.keywords.split(',')]
+        for k in keywords:
+            if k in question_lower:
+                return {"source": "local_kb", "answer": entry.answer}
     
     # 2. LLM Fallback (Mocked for stability)
     # In a real app, you would call OpenAI here.

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
-from app.models import db, User, Dish
+from app.models import db, User, Dish, KnowledgeBase
 from app.ai_services import generate_menu_description
 
 staff_bp = Blueprint('staff', __name__)
@@ -45,7 +45,8 @@ def add_dish():
         ingredients=data.get('ingredients', ''),
         description=data.get('description', ''),
         chef_id=current_user_id,
-        image_url=data.get('image_url', '')
+        image_url=data.get('image_url', ''),
+        is_vip_only=data.get('is_vip_only', False) # NEW
     )
     
     db.session.add(new_dish)
@@ -70,3 +71,42 @@ def ai_writer():
     description = generate_menu_description(ingredients)
     
     return jsonify({'suggested_description': description})
+
+# ==================== KNOWLEDGE BASE ====================
+
+@staff_bp.route('/kb', methods=['GET'])
+@jwt_required()
+def get_kb():
+    """Get all KB entries."""
+    entries = KnowledgeBase.query.all()
+    return jsonify([{
+        'id': e.id,
+        'keywords': e.keywords,
+        'answer': e.answer
+    } for e in entries])
+
+@staff_bp.route('/kb', methods=['POST'])
+@jwt_required()
+def add_kb():
+    """Add a new KB entry."""
+    data = request.json
+    if not data.get('keywords') or not data.get('answer'):
+        return jsonify({'error': 'Keywords and Answer required'}), 400
+        
+    new_entry = KnowledgeBase(
+        keywords=data['keywords'],
+        answer=data['answer']
+    )
+    db.session.add(new_entry)
+    db.session.commit()
+    return jsonify({'message': 'Knowledge Base updated.'})
+
+@staff_bp.route('/kb/<int:id>', methods=['DELETE'])
+@jwt_required()
+def delete_kb(id):
+    """Delete a KB entry."""
+    entry = KnowledgeBase.query.get(id)
+    if entry:
+        db.session.delete(entry)
+        db.session.commit()
+    return jsonify({'message': 'Entry deleted.'})

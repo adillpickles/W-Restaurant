@@ -23,6 +23,16 @@ const AIChatWidget = () => {
     }
   };
 
+  // FIX: Allow user to rate the AI response (0 = Bad/Flag, 1 = Good)
+  const handleRate = async (rating, question, answer) => {
+    try {
+      await api.post('/ai/rate_response', { rating, question, answer });
+      alert(rating === 0 ? "Response flagged for Manager review." : "Thanks for the feedback!");
+    } catch (err) {
+      console.error("Rating failed");
+    }
+  };
+
   return (
     <div className="fixed bottom-6 right-6 z-50">
       {!isOpen && (
@@ -45,10 +55,27 @@ const AIChatWidget = () => {
           {/* Messages */}
           <div className="flex-1 p-3 overflow-y-auto space-y-3 bg-gray-50">
             {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div className={`max-w-[80%] p-2 rounded-lg text-sm ${m.role === 'user' ? 'bg-blue-500 text-white' : 'bg-white border text-gray-800'}`}>
                   {m.text}
                 </div>
+                {/* FIX: Show rating buttons for BOT messages */}
+                {m.role === 'bot' && (
+                  <div className="flex gap-2 mt-1 ml-1">
+                    <button 
+                      onClick={() => handleRate(1, messages[i-1]?.text, m.text)} 
+                      className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200"
+                    >
+                      👍 Good
+                    </button>
+                    <button 
+                      onClick={() => handleRate(0, messages[i-1]?.text, m.text)} 
+                      className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200"
+                    >
+                      👎 Flag (0)
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

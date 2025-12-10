@@ -47,6 +47,8 @@ const Navbar = () => {
           // Visitor Links
           <>
             <Link to="/" className="hover:text-primary-red transition">Home</Link>
+            {/* FIX: Add Menu link for Visitors */}
+            <Link to="/menu" className="hover:text-primary-red transition">Menu</Link>
             <Link to="/login" className="bg-primary-red text-white px-5 py-2 rounded-full font-semibold hover:bg-red-700 transition">
               Log In
             </Link>
@@ -58,7 +60,8 @@ const Navbar = () => {
             {(user.role === 'customer' || user.role === 'vip') && (
               <>
                 <Link to="/customer" className="hover:text-primary-red">Dashboard</Link>
-                <Link to="/customer/menu" className="hover:text-primary-red">Menu</Link>
+                {/* FIX: Update link to match the new public route */}
+                <Link to="/menu" className="hover:text-primary-red">Menu</Link>
                 <Link to="/customer/wallet" className="hover:text-primary-red">Wallet: ${user.wallet?.toFixed(2) || '0.00'}</Link>
                 <Link to="/customer/feedback" className="hover:text-primary-red">Feedback</Link>
               </>
@@ -68,6 +71,7 @@ const Navbar = () => {
             {user.role === 'chef' && (
               <>
                 <Link to="/chef" className="hover:text-primary-red">Dashboard</Link>
+                <Link to="/staff/kb" className="hover:text-primary-red">Brain 🧠</Link>
                 <Link to="/chef/feedback" className="hover:text-primary-red">Feedback</Link>
               </>
             )}
@@ -76,6 +80,7 @@ const Navbar = () => {
             {user.role === 'delivery' && (
               <>
                 <Link to="/delivery" className="hover:text-primary-red">Dashboard</Link>
+                <Link to="/staff/kb" className="hover:text-primary-red">Brain 🧠</Link>
                 <Link to="/delivery/feedback" className="hover:text-primary-red">Feedback</Link>
               </>
             )}

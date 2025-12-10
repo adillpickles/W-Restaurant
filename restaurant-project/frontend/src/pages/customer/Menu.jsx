@@ -92,30 +92,35 @@ const Menu = () => {
       ) : (
         <>
           <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {dishes.map((dish, index) => (
-              <div key={dish.id} className="bg-white rounded-xl shadow overflow-hidden hover:shadow-lg transition relative">
-                {/* FIX: Show Popular Badge for Top 3 items if user is a Visitor */}
-                {!user && index < 3 && (
-                  <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
-                    🔥 Most Popular
+            {dishes.map((dish, index) => {
+              // FIX: Hide VIP dishes if user is not VIP (and not Chef/Manager)
+              if (dish.is_vip_only && (!user || user.role !== 'vip')) return null;
+
+              return (
+                <div key={dish.id} className="bg-white rounded-xl shadow overflow-hidden hover:shadow-lg transition relative">
+                  {/* FIX: Show Popular Badge for Top 3 items if user is a Visitor */}
+                  {!user && index < 3 && (
+                    <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
+                      🔥 Most Popular
+                    </div>
+                  )}
+                  <ImageWithFallback src={dish.image_url} alt={dish.name} className="w-full h-48 object-cover" />
+                  <div className="p-4">
+                    <div className="flex justify-between items-start">
+                      <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
+                      <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
+                    </div>
+                    <p className="text-gray-500 mt-2 text-sm">{dish.description}</p>
+                    <button 
+                      onClick={() => addToCart(dish)}
+                      className="mt-4 w-full bg-primary-red text-white py-2 rounded-lg font-bold hover:bg-red-700 transition"
+                    >
+                      Add to Cart
+                    </button>
                   </div>
-                )}
-                <ImageWithFallback src={dish.image_url} alt={dish.name} className="w-full h-48 object-cover" />
-                <div className="p-4">
-                  <div className="flex justify-between items-start">
-                    <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
-                    <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
-                  </div>
-                  <p className="text-gray-500 mt-2 text-sm">{dish.description}</p>
-                  <button 
-                    onClick={() => addToCart(dish)}
-                    className="mt-4 w-full bg-primary-red text-white py-2 rounded-lg font-bold hover:bg-red-700 transition"
-                  >
-                    Add to Cart
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="bg-glass-white backdrop-blur-md rounded-xl shadow-xl border border-white/40 p-6 h-fit sticky top-24">

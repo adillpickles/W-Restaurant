@@ -15,6 +15,7 @@ import ChefHome from './pages/chef/ChefHome';
 import DeliveryHome from './pages/delivery/DeliveryHome';
 import FileFeedback from './pages/shared/FileFeedback';
 import MyFeedback from './pages/shared/MyFeedback';
+import KnowledgeBase from './pages/shared/KnowledgeBase'; // NEW
 // import Chatbot from './pages/customer/Chatbot';  // DELETE THIS LINE
 
 function App() {
@@ -30,7 +31,8 @@ function App() {
 
           {/* Customer Routes */}
           <Route path="/customer" element={<ProtectedRoute role="customer"><CustomerHome /></ProtectedRoute>} />
-          <Route path="/customer/menu" element={<ProtectedRoute role="customer"><Menu /></ProtectedRoute>} />
+          {/* FIX: Make Menu public so Visitors can see it */}
+          <Route path="/menu" element={<Menu />} /> 
           <Route path="/customer/wallet" element={<ProtectedRoute role="customer"><Wallet /></ProtectedRoute>} />
           <Route path="/customer/file-feedback" element={<ProtectedRoute role="customer"><FileFeedback /></ProtectedRoute>} />
           <Route path="/customer/feedback" element={<ProtectedRoute role="customer"><MyFeedback /></ProtectedRoute>} />
@@ -47,6 +49,9 @@ function App() {
 
           {/* Manager Routes */}
           <Route path="/manager" element={<ProtectedRoute role="manager"><ManagerHome /></ProtectedRoute>} />
+
+          {/* NEW: Knowledge Base (Chefs & Delivery) */}
+          <Route path="/staff/kb" element={<ProtectedRoute roles={['chef', 'delivery', 'manager']}><KnowledgeBase /></ProtectedRoute>} />
 
           {/* Forum - All Roles */}
           <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery']}><Forum /></ProtectedRoute>} />

@@ -245,6 +245,7 @@ def get_public_menu():
             'description': d.description,
             'image_url': d.image_url,
             'rating': d.average_rating,
+            'is_vip_only': d.is_vip_only or False, # NEW
         } for d in dishes]), 200
         
     except Exception as e:

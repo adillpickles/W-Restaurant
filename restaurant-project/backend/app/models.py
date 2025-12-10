@@ -61,8 +61,8 @@ class Dish(db.Model):
     # Chef Management
     chef_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     is_active = db.Column(db.Boolean, default=True) # Soft delete
+    is_vip_only = db.Column(db.Boolean, default=False) # ADDED: VIP Exclusive
     
-    # [cite_start]Ratings [cite: 9]
     rating_sum = db.Column(db.Float, default=0.0)
     rating_count = db.Column(db.Integer, default=0)
     
@@ -158,3 +158,12 @@ class ForumComment(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     author = db.relationship('User', backref='comments')
+
+    # --- Knowledge Base Table ---
+class KnowledgeBase(db.Model):
+    __tablename__ = 'knowledge_base'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    keywords = db.Column(db.String(200), nullable=False) # Stored as "vegan, food, green"
+    answer = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)

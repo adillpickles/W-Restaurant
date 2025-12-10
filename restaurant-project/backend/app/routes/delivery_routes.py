@@ -44,12 +44,18 @@ def submit_bid():
     if not order or order.status != 'BIDDING':
         return jsonify({'error': 'Order not available for bidding.'}), 400
         
-    # Create Bid
     current_user_id = int(get_jwt_identity())
+
+    # FIX: Check if driver already bid on this order (Prevent Infinite Bidding)
+    existing_bid = Bid.query.filter_by(order_id=order_id, delivery_person_id=current_user_id).first()
+    if existing_bid:
+        return jsonify({'error': 'You have already placed a bid on this order.'}), 400
+
+    # Create Bid
     new_bid = Bid(order_id=order_id, delivery_person_id=current_user_id, amount=float(amount))
     db.session.add(new_bid)
+
     db.session.commit()
-    
     return jsonify({'message': 'Bid submitted successfully. Waiting for Manager approval.'}), 201
 
 @delivery_bp.route('/my_deliveries', methods=['GET'])

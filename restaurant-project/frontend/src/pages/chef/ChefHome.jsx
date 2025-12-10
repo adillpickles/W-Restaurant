@@ -10,7 +10,8 @@ const ChefHome = () => {
     price: '', 
     ingredients: '', 
     description: '', 
-    image_url: '' 
+    image_url: '',
+    is_vip_only: false //  NEW
   });
   const [loadingAI, setLoadingAI] = useState(false);
 
@@ -135,6 +136,19 @@ const ChefHome = () => {
               />
             </div>
             
+            <div className="flex items-center gap-2 mb-4">
+              <input 
+                type="checkbox"
+                id="vipOnly"
+                checked={newDish.is_vip_only}
+                onChange={e => setNewDish({...newDish, is_vip_only: e.target.checked})}
+                className="w-5 h-5 text-purple-600 rounded focus:ring-purple-500"
+              />
+              <label htmlFor="vipOnly" className="text-gray-700 font-bold">
+                🔒 VIP Only Dish?
+              </label>
+            </div>
+
             <button 
               type="submit"
               className="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 transition shadow-lg"
