@@ -47,7 +47,7 @@ def register():
 
     # 5. Create User
     # FIX: Set role to 'pending' so Manager must approve
-    new_user = User(username=data['username'], email=data['email'], role='pending')
+    new_user = User(username=data['username'], email=data['email'].lower(), role='pending')
     new_user.set_password(data['password'])
     
     db.session.add(new_user)
@@ -58,7 +58,7 @@ def register():
 @auth_bp.route('/login', methods=['POST'])
 def login():
     data = request.json
-    user = User.query.filter_by(email=data['email']).first()
+    user = User.query.filter_by(email=data['email'].lower()).first()
     
     if not user or not user.check_password(data['password']):
         return jsonify({'error': 'Invalid credentials'}), 401
