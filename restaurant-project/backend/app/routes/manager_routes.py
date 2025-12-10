@@ -103,8 +103,8 @@ def get_customers():
     """Get all customers (for staff to file feedback)."""
     user = _get_current_user()
     
-    # Allow chefs, delivery, and managers to see customers
-    if user.role not in ['chef', 'delivery', 'manager']:
+    # ✅ FIXED: Allow demoted personnel to see customers for filing feedback
+    if user.role not in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery', 'manager']:
         return jsonify({'error': 'Access denied'}), 403
     
     customers = User.query.filter(User.role.in_(['customer', 'vip'])).all()
@@ -254,8 +254,8 @@ def resolve_complaint():
         rating_decrease = 0.1 * complaint.weight
         target.avg_rating = max(0.0, target.avg_rating - rating_decrease)  # Don't go below 0
         
-        # Check for consequences
-        if target.role in ['chef', 'delivery']:
+        # ✅ FIXED: Check for consequences - include demoted roles
+        if target.role in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
             # Employee warnings and rating checks
             should_demote = False
             demotion_reason = ''
@@ -274,8 +274,8 @@ def resolve_complaint():
                     demotion_reason = 'low rating'
             
             if should_demote:
-                # Demote
-                if target.demotion_count >= 1:
+                # ✅ FIXED: Check if already demoted OR demotion_count >= 1
+                if target.role in ['demoted_chef', 'demoted_delivery'] or target.demotion_count >= 1:
                     # Second demotion = fire
                     target.is_blacklisted = True
                     target.role = 'fired'

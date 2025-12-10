@@ -12,7 +12,8 @@ def get_my_menu():
     Chef views only their own dishes.
     """
     claims = get_jwt()
-    if claims.get('role') != 'chef':
+    # ✅ FIXED: Allow demoted_chef to view menu
+    if claims.get('role') not in ['chef', 'demoted_chef']:
         return jsonify({'error': 'Unauthorized'}), 403
 
     current_user_id = int(get_jwt_identity())
@@ -33,7 +34,8 @@ def add_dish():
     Chef creates a new dish.
     """
     claims = get_jwt()
-    if claims.get('role') != 'chef':
+    # ✅ FIXED: Allow demoted_chef to add dishes
+    if claims.get('role') not in ['chef', 'demoted_chef']:
         return jsonify({'error': 'Unauthorized'}), 403
         
     data = request.json
@@ -61,6 +63,11 @@ def ai_writer():
     Implements Requirement: AI Menu Description Writer.
     Chef sends ingredients -> AI returns fancy text.
     """
+    claims = get_jwt()
+    # ✅ FIXED: Allow demoted_chef to use AI
+    if claims.get('role') not in ['chef', 'demoted_chef']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
     data = request.json
     ingredients = data.get('ingredients', '')
     
@@ -78,6 +85,11 @@ def ai_writer():
 @jwt_required()
 def get_kb():
     """Get all KB entries."""
+    claims = get_jwt()
+    # ✅ FIXED: Allow demoted personnel to access KB
+    if claims.get('role') not in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery', 'manager']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
     entries = KnowledgeBase.query.all()
     return jsonify([{
         'id': e.id,
@@ -89,6 +101,11 @@ def get_kb():
 @jwt_required()
 def add_kb():
     """Add a new KB entry."""
+    claims = get_jwt()
+    # ✅ FIXED: Allow demoted personnel to add KB
+    if claims.get('role') not in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery', 'manager']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
     data = request.json
     if not data.get('keywords') or not data.get('answer'):
         return jsonify({'error': 'Keywords and Answer required'}), 400
@@ -107,6 +124,11 @@ def remove_dish(dish_id):
     """
     Chef disables a dish (Soft Delete).
     """
+    claims = get_jwt()
+    # ✅ FIXED: Allow demoted_chef to remove dishes
+    if claims.get('role') not in ['chef', 'demoted_chef']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
     current_user_id = int(get_jwt_identity())
     
     # Find dish and ensure it belongs to this chef

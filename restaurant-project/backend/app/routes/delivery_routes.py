@@ -11,7 +11,8 @@ def get_available_orders():
     Get all orders that are currently waiting for bids.
     """
     claims = get_jwt()
-    if claims.get('role') != 'delivery':
+    # ✅ FIXED: Allow demoted_delivery to access
+    if claims.get('role') not in ['delivery', 'demoted_delivery']:
         return jsonify({'error': 'Unauthorized'}), 403
         
     # Find orders in 'BIDDING' status
@@ -29,10 +30,11 @@ def get_available_orders():
 @jwt_required()
 def submit_bid():
     """
-    Driver submits a price to deliver an order[cite: 1376].
+    Driver submits a price to deliver an order.
     """
     claims = get_jwt()
-    if claims.get('role') != 'delivery':
+    # ✅ FIXED: Allow demoted_delivery to bid
+    if claims.get('role') not in ['delivery', 'demoted_delivery']:
         return jsonify({'error': 'Unauthorized'}), 403
         
     data = request.json
@@ -64,6 +66,11 @@ def my_deliveries():
     """
     Get active deliveries assigned to this driver.
     """
+    claims = get_jwt()
+    # ✅ FIXED: Allow demoted_delivery to see deliveries
+    if claims.get('role') not in ['delivery', 'demoted_delivery']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
     current_user_id = int(get_jwt_identity())
     orders = Order.query.filter_by(delivery_person_id=current_user_id).all()
     
@@ -80,6 +87,11 @@ def update_status():
     """
     Workflow: ASSIGNED -> ON_ROUTE -> DELIVERED.
     """
+    claims = get_jwt()
+    # ✅ FIXED: Allow demoted_delivery to update status
+    if claims.get('role') not in ['delivery', 'demoted_delivery']:
+        return jsonify({'error': 'Unauthorized'}), 403
+        
     data = request.json
     order = Order.query.get(data['order_id'])
     new_status = data['status']
@@ -95,5 +107,4 @@ def update_status():
         db.session.commit()
         return jsonify({'message': f'Order status updated to {new_status}'})
     
-
     return jsonify({'error': 'Invalid status transition'}), 400
