@@ -18,7 +18,7 @@ LOCAL_KB = [
 def get_ai_chat_response(question):
     """
     1. Search Local KB.
-    2. If no hit, Mock LLM response (or Real API if configured).
+    2. If no hit, delegate to LLM
     """
     question_lower = question.lower()
     

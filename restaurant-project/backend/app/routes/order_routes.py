@@ -58,12 +58,30 @@ def place_order():
     # "If price > deposited money, reject and give warning"
     if (user.wallet_balance or 0) < total_price:
         user.warnings = (user.warnings or 0) + 1
+
+        # VIP demotion if 2 warnings
+        vip_demotion_message = ''
+        demote_vip = False
+        if user.role == 'vip' and user.warnings >= 2:
+            demote_vip = True
+            user.role = 'customer'
+            user.warnings = 0
+
+            # also reset VIP criteria statistics
+            user.total_spent = 0.0
+            user.orders_count = 0
+            user.vip_orders_count = 0
+
+            vip_demotion_message = "You are no longer VIP for having 2 warnings."
+
         db.session.commit()
+
         return jsonify({
             'error': 'Insufficient Funds. Order Rejected.',
             'warning_issued': True,
             'current_warnings': user.warnings,
-            'message': 'You have received a warning for reckless ordering.'
+            'demote_vip': demote_vip,
+            'message': 'You have received a warning for reckless ordering. '+vip_demotion_message
         }), 400
 
     # 4. Process Transaction [cite: 984]

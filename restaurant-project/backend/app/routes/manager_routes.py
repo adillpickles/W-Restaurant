@@ -240,6 +240,12 @@ def resolve_complaint():
             if target.role == 'vip' and target.warnings >= 2:
                 target.role = 'customer'
                 target.warnings = 0
+
+                # also reset VIP criteria statistics
+                target.total_spent = 0.0
+                target.orders_count = 0
+                target.vip_orders_count = 0
+
                 msg = f'Complaint upheld. VIP {target.username} has reached 2 warnings and is demoted to standard Customer.'
             
             # Standard Customer Rule: 3 Warnings -> Deregister

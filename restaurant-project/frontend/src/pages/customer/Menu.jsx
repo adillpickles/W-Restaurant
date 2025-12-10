@@ -69,8 +69,9 @@ const Menu = () => {
       setUser(updatedUser);
     } catch (err) {
       if (err.response?.data?.warning_issued) {
-        alert(`❌ ORDER REJECTED: ${err.response.data.error}\n\n⚠️ You have received a WARNING for reckless ordering.\nTotal Warnings: ${err.response.data.current_warnings}`);
+        alert(`❌ ORDER REJECTED: ${err.response.data.error}\n\n⚠️ ${err.response.data.message}\nTotal Warnings: ${err.response.data.current_warnings}`);
         const updatedUser = { ...user, warnings: err.response.data.current_warnings };
+        if (err.response?.data?.demote_vip) updatedUser.role = 'customer';
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
       } else {
