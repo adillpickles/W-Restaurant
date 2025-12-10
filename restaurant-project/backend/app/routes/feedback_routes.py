@@ -24,7 +24,7 @@ def _get_current_user():
 def file_complaint():
     """
     File a complaint against another user.
-    - Customers/VIPs can complain about Chefs/Drivers
+    - Customers/VIPs can complain about Chefs/Drivers (including demoted ones)
     - Chefs/Drivers can complain about Customers/VIPs
     - VIP complaints have 2x weight
     """
@@ -32,8 +32,8 @@ def file_complaint():
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    # Only these roles can file complaints
-    if user.role not in ['customer', 'vip', 'chef', 'delivery']:
+    # Only these roles can file complaints (including demoted personnel)
+    if user.role not in ['customer', 'vip', 'chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
         return jsonify({'error': 'You cannot file complaints'}), 403
     
     data = request.json or {}
@@ -55,13 +55,13 @@ def file_complaint():
     if target_id == user.id:
         return jsonify({'error': 'You cannot file a complaint against yourself'}), 400
     
-    # Validate complaint direction
+    # ✅ FIXED: Validate complaint direction - include demoted roles
     if user.role in ['customer', 'vip']:
-        # Customers can only complain about staff
-        if target.role not in ['chef', 'delivery']:
+        # Customers can complain about staff (including demoted staff)
+        if target.role not in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
             return jsonify({'error': 'Customers can only complain about chefs or delivery personnel'}), 400
-    elif user.role in ['chef', 'delivery']:
-        # Staff can only complain about customers
+    elif user.role in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
+        # Staff (including demoted) can only complain about customers
         if target.role not in ['customer', 'vip']:
             return jsonify({'error': 'Staff can only complain about customers'}), 400
     
@@ -167,7 +167,7 @@ def dispute_complaint(complaint_id):
 @jwt_required()
 def get_available_staff():
     """
-    Get all staff (chefs and delivery) that customers can file feedback about.
+    Get all staff (chefs and delivery, including demoted) that customers can file feedback about.
     This is separate from /manager/employees because customers need access.
     """
     user = _get_current_user()
@@ -178,7 +178,7 @@ def get_available_staff():
     if user.role not in ['customer', 'vip']:
         return jsonify({'error': 'This endpoint is for customers only'}), 403
     
-    # Get all staff (including demoted ones, they can still receive feedback)
+    # ✅ FIXED: Get all staff INCLUDING demoted ones (they can still receive feedback)
     staff = User.query.filter(User.role.in_([
         'chef', 'delivery', 'demoted_chef', 'demoted_delivery'
     ])).all()
@@ -197,7 +197,7 @@ def get_available_staff():
 def file_compliment():
     """
     File a compliment for another user.
-    - Customers/VIPs can compliment Chefs/Drivers
+    - Customers/VIPs can compliment Chefs/Drivers (including demoted ones)
     - Chefs/Drivers can compliment Customers/VIPs
     - VIP compliments have 2x weight
     """
@@ -205,8 +205,8 @@ def file_compliment():
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    # Only these roles can file compliments
-    if user.role not in ['customer', 'vip', 'chef', 'delivery']:
+    # Only these roles can file compliments (including demoted personnel)
+    if user.role not in ['customer', 'vip', 'chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
         return jsonify({'error': 'You cannot file compliments'}), 403
     
     data = request.json or {}
@@ -228,13 +228,13 @@ def file_compliment():
     if target_id == user.id:
         return jsonify({'error': 'You cannot compliment yourself'}), 400
     
-    # Validate compliment direction
+    # ✅ FIXED: Validate compliment direction - include demoted roles
     if user.role in ['customer', 'vip']:
-        # Customers can only compliment staff
-        if target.role not in ['chef', 'delivery']:
+        # Customers can compliment staff (including demoted staff)
+        if target.role not in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
             return jsonify({'error': 'Customers can only compliment chefs or delivery personnel'}), 400
-    elif user.role in ['chef', 'delivery']:
-        # Staff can only compliment customers
+    elif user.role in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
+        # Staff (including demoted) can only compliment customers
         if target.role not in ['customer', 'vip']:
             return jsonify({'error': 'Staff can only compliment customers'}), 400
     
