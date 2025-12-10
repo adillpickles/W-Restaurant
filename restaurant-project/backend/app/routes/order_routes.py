@@ -41,10 +41,7 @@ def place_order():
     if not dish_ids:
         return jsonify({'error': 'No valid item IDs provided'}), 400
 
-    # Fetch dishes from the database and ensure all requested items exist
-    dishes = Dish.query.filter(Dish.id.in_(dish_ids)).all()
-    if len(dishes) != len(set(dish_ids)):
-        return jsonify({'error': 'One or more items not found'}), 400
+    dishes = [Dish.query.get(dish_id) for dish_id in dish_ids]
 
     # 1. Calculate Cart Total [cite: 981]
     subtotal = sum(d.price for d in dishes)
@@ -250,4 +247,5 @@ def get_public_menu():
         
     except Exception as e:
         print(f"Menu fetch error: {e}")
+
         return jsonify({'error': 'An error occurred while fetching the menu', 'details': str(e)}), 500
