@@ -1,6 +1,7 @@
 import random
 from ollama import Client
 api_key = '038f3af44b2749e5a45f53428fb8145b.trULo40GtChSqEjY1CvFHUaH'
+# the Ollama key is free and is subject to encryption/deletion/change after release
 client = Client(
     host="https://ollama.com",
     headers={'Authorization': 'Bearer ' + api_key}
@@ -29,11 +30,11 @@ def get_ai_chat_response(question):
     
     # 2. LLM Fallback (Mocked for stability)
     # In a real app, you would call OpenAI here.
-    fallback_responses = [
+    '''fallback_responses = [
         "That's an interesting culinary question! Our chefs are trained in French and Italian techniques.",
         "I'm not 100% sure, but our Manager Williams usually handles those inquiries.",
         "Based on my knowledge, we prioritize fresh ingredients above all else."
-    ]
+    ]'''
 
     messages=[
             {"role": "system", "content": "You are a helpful AI assistant for an online restaurant."},
@@ -49,8 +50,18 @@ def generate_menu_description(ingredients):
     """
     Chef Tool: Takes raw ingredients and makes them sound fancy.
     """
-    adjectives = ["Succulent", "Aromatic", "Hand-crafted", "Delightful", "Savory"]
-    methods = ["seared to perfection", "tossed gently", "infused with passion", "slow-cooked"]
+    #adjectives = ["Succulent", "Aromatic", "Hand-crafted", "Delightful", "Savory"]
+    #methods = ["seared to perfection", "tossed gently", "infused with passion", "slow-cooked"]
     
-    desc = f"{random.choice(adjectives)} blend of {ingredients}, {random.choice(methods)} for a truly unforgettable experience."
+    #desc = f"{random.choice(adjectives)} blend of {ingredients}, {random.choice(methods)} for a truly unforgettable experience."
+
+    messages=[
+        {"role": "system", "content": "You are a helpful AI assistant who helps chefs in the restaurant briefly "
+                                      "describe their dishes to the customers based on ingredients."},
+        {"role": "user", "content": "The dish includes "+ingredients}]
+
+    desc = ""
+    for part in client.chat('gpt-oss:120b', messages=messages, stream=True):
+        desc += part['message']['content']
+
     return desc
