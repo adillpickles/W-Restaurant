@@ -84,12 +84,13 @@ const Forum = () => {
 
     try {
       await api.post('/forum/moderate', { thread_id: threadId, action });
-      alert(`Thread ${actionText}ed successfully`);
       
       if (action === 'DELETE') {
+        alert(`Thread deleted successfully`); // fix "deleteed"
         setSelectedThread(null);
         fetchThreads();
       } else {
+        alert(`Thread ${actionText}ed successfully`); // fix "deleteed"
         // Refresh thread detail and list
         if (selectedThread && selectedThread.id === threadId) {
           await fetchThreadDetail(threadId);
