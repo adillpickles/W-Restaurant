@@ -315,7 +315,7 @@ const ManagerHome = () => {
                       </h3>
                       <p className="text-gray-600 text-sm mt-1">{emp.email}</p>
                       <div className="flex gap-4 mt-2 text-sm">
-                        {/* NEW: Show Salary */}
+                        {/* Show Salary */}
                         <span className="text-gray-600">
                           💰 Salary: <strong className="text-green-600">${emp.salary?.toLocaleString() || '0'}</strong>
                         </span>

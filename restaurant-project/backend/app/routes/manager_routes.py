@@ -111,7 +111,7 @@ def get_employees():
         'email': e.email,
         'role': e.role,
         'salary': e.salary, # ✅ ADDED: Needed for frontend display
-        'rating': round(e.avg_rating, 1),  # FIXED: Use avg_rating
+        'rating': round(e.avg_rating, 1),
         'warnings': e.warnings,
         'demotion_count': e.demotion_count,
         'is_blacklisted': e.is_blacklisted,
