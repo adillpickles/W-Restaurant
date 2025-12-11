@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from app.ai_services import get_ai_chat_response
-from app.models import Dish, Review
+from app.models import db, Dish, Review, FlaggedAI
 from app.ai_services import get_ai_chat_response, summarize_reviews # Updated import
 
 ai_bp = Blueprint('ai', __name__)
@@ -35,8 +35,10 @@ def rate_response():
     answer = data.get('answer')
     
     if rating == 0:
-        # In a real app, save to a 'FlaggedAI' table
-        # For this demo, we just log it
+        # Save to DB for Manager
+        flag = FlaggedAI(question=question, answer=answer)
+        db.session.add(flag)
+        db.session.commit()
         print(f"URGENT MANAGER REVIEW: Outrageous AI Answer.\nQ: {question}\nA: {answer}")
         return jsonify({'message': 'Response flagged for Manager review.'})
         

@@ -26,10 +26,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // If token is invalid/expired, we could auto-logout here
-      // localStorage.removeItem('token');
-      // window.location.href = '/login';
+    // Auto-logout on 401 (Unauthorized) or 403 (Forbidden/Blacklisted)
+    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
     }
     return Promise.reject(error);
   }

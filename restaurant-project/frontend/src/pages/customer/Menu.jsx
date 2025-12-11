@@ -120,8 +120,35 @@ const Menu = () => {
   const discount = user?.role === 'vip' ? subtotal * 0.05 : 0;
   const total = subtotal - discount;
 
+  // Find Top Rated Chef from the dishes
+  const topChefDish = dishes.reduce((prev, current) => {
+    return (prev.chef_rating > current.chef_rating) ? prev : current;
+  }, dishes[0] || {});
+
   return (
     <div className="p-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* Featured Top Chef Section */}
+      {!loading && topChefDish && topChefDish.chef_name && (
+        <div className="lg:col-span-3 bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-8 text-white shadow-2xl flex items-center justify-between">
+            <div>
+                <span className="bg-yellow-500 text-black text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide">
+                    🏆 Top Rated Chef
+                </span>
+                <h2 className="text-4xl font-bold mt-4">Chef {topChefDish.chef_name}</h2>
+                <p className="text-gray-300 mt-2 text-lg">
+                    Rating: <span className="text-yellow-400 font-bold">{topChefDish.chef_rating?.toFixed(1)} ⭐</span>
+                </p>
+                <p className="text-gray-400 text-sm mt-1">Check out their signature dishes below!</p>
+            </div>
+            <div className="hidden md:block">
+                 <img 
+                    src="https://cdn-icons-png.flaticon.com/512/3461/3461980.png" 
+                    alt="Chef" 
+                    className="w-32 h-32 opacity-80"
+                 />
+            </div>
+        </div>
+      )}
       {loading ? (
         <p className="text-center text-gray-500">Loading menu...</p>
       ) : (

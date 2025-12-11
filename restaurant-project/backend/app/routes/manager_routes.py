@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from app.models import db, User, Order, Bid, Complaint, Compliment
+from app.models import db, User, Order, Bid, Complaint, Compliment, FlaggedAI
 
 manager_bp = Blueprint('manager', __name__)
 
@@ -150,6 +150,11 @@ def hire_employee():
     data = request.json
     
     # Validation
+    if len(data['username']) < 3:
+        return jsonify({'error': 'Username too short (min 3)'}), 400
+    if len(data['password']) < 6:
+        return jsonify({'error': 'Password too short (min 6)'}), 400
+
     if User.query.filter_by(email=data['email']).first():
         return jsonify({'error': 'Email already exists'}), 400
         
@@ -487,6 +492,22 @@ def get_pending_users():
         'username': u.username,
         'email': u.email
     } for u in pending]), 200
+
+@manager_bp.route('/flagged_ai', methods=['GET'])
+@jwt_required()
+def get_flagged_ai():
+    """Get all flagged AI responses."""
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Manager access required'}), 403
+    
+    flags = FlaggedAI.query.order_by(FlaggedAI.created_at.desc()).all()
+    return jsonify([{
+        'id': f.id,
+        'question': f.question,
+        'answer': f.answer,
+        'created_at': f.created_at.isoformat()
+    } for f in flags]), 200
 
 @manager_bp.route('/approve_user', methods=['POST'])
 @jwt_required()

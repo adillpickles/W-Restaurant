@@ -7,7 +7,8 @@ const ManagerDashboard = () => {
   const [employees, setEmployees] = useState([]);
   const [pendingBids, setPendingBids] = useState([]);
   const [memo, setMemo] = useState('');
-
+  const [flaggedAI, setFlaggedAI] = useState([]);
+  
   // Fetch Data on Load
   useEffect(() => {
     fetchData();
@@ -20,6 +21,14 @@ const ManagerDashboard = () => {
     setEmployees(empRes.data);
     const bidRes = await api.get('/manager/pending_assignments');
     setPendingBids(bidRes.data);
+    
+    // Fetch Flagged AI
+    try {
+      const flagRes = await api.get('/manager/flagged_ai');
+      setFlaggedAI(flagRes.data);
+    } catch (err) {
+      console.error("Failed to fetch flags");
+    }
   };
 
   // --- ACTIONS ---
@@ -51,7 +60,7 @@ const ManagerDashboard = () => {
 
       {/* Tabs */}
       <div className="flex gap-4 mb-8">
-        {['complaints', 'hr', 'deliveries'].map(tab => (
+        {['complaints', 'hr', 'deliveries', 'ai_flags'].map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -167,6 +176,39 @@ const ManagerDashboard = () => {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* 4. AI FLAGS TAB */}
+        {activeTab === 'ai_flags' && (
+          <div>
+            <h2 className="text-xl font-bold mb-4">🚩 Flagged AI Responses</h2>
+            {flaggedAI.length === 0 ? (
+              <p className="text-gray-500 italic">No AI responses have been flagged as outrageous.</p>
+            ) : (
+              <div className="space-y-4">
+                {flaggedAI.map(flag => (
+                  <div key={flag.id} className="bg-red-50 p-6 rounded-xl shadow border border-red-200">
+                    <div className="flex justify-between text-sm text-gray-500 mb-2">
+                      <span className="font-bold text-red-700">Flag ID: #{flag.id}</span>
+                      <span>{new Date(flag.created_at).toLocaleString()}</span>
+                    </div>
+                    <div className="mb-3">
+                      <p className="font-bold text-gray-700 uppercase text-xs">User Question:</p>
+                      <p className="text-gray-800 bg-white p-2 rounded border border-gray-200">{flag.question}</p>
+                    </div>
+                    <div>
+                      <p className="font-bold text-red-700 uppercase text-xs">Outrageous Answer:</p>
+                      <p className="text-gray-800 bg-white p-2 rounded border border-red-200">{flag.answer}</p>
+                    </div>
+                    <div className="mt-4 text-right">
+                       {/* You could add a delete button here later, but for demo viewing is enough */}
+                       <span className="text-xs text-red-500 font-bold italic">Reviewing...</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

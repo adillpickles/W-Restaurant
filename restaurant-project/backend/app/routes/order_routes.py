@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
-from app.models import db, User, Order, Dish, Review, Complaint # Added Review
+from flask_jwt_extended import jwt_required, get_jwt_identity, verify_jwt_in_request
+from app.models import db, User, Order, Dish, Review, Complaint, Bid # Added Review, Bid
 from better_profanity import profanity
 
 order_bp = Blueprint('orders', __name__)
@@ -88,6 +88,28 @@ def place_order():
             user.vip_orders_count = 0
 
             vip_demotion_message = "You are no longer VIP for having 2 warnings."
+
+        # CHECK: Standard Customer Deregistration (3 Warnings)
+        if user.role == 'customer' and user.warnings >= 3:
+            user.is_blacklisted = True
+            user.role = 'deregistered'
+            
+            # Cleanup Logic
+            # 1. Cancel Bids (Safety check)
+            Bid.query.filter_by(delivery_person_id=user.id).delete()
+            # 2. Unassign Orders
+            assigned_orders = Order.query.filter_by(delivery_person_id=user.id, status='ASSIGNED').all()
+            for o in assigned_orders:
+                o.status = 'BIDDING'
+                o.delivery_person_id = None
+                o.winning_bid_amount = 0.0
+            # 3. Delete Pending Orders placed by this user
+            my_orders = Order.query.filter_by(customer_id=user.id).filter(Order.status.in_(['PENDING', 'BIDDING'])).all()
+            for o in my_orders:
+                db.session.delete(o)
+            
+            db.session.commit()
+            return jsonify({'error': 'Account deregistered due to excessive warnings (3+).'}), 403
 
         db.session.commit()
 
@@ -323,25 +345,48 @@ def deposit_funds():
 @order_bp.route('/menu', methods=['GET'])
 def get_public_menu():
     """
-    Get all active dishes (public endpoint - no auth required).
+    Get all active dishes.
+    If user is logged in: Sort by their most ordered items.
+    If visitor: Sort by popularity.
     """
     try:
+        # Check for optional JWT
+        current_user_id = None
+        try:
+            verify_jwt_in_request(optional=True)
+            current_user_id = get_jwt_identity()
+        except Exception:
+            pass
+
         # Fetch all active dishes
         dishes = Dish.query.filter_by(is_active=True).all()
 
-        # FIX: Sort by Popularity (rating_count) and Quality (average_rating)
-        # This ensures visitors see the "Most Popular" and "Highest Rated" first.
-        dishes.sort(key=lambda x: (x.rating_count, x.average_rating), reverse=True)
+        # Personalization Logic
+        if current_user_id:
+            # Get user's past orders
+            past_orders = Order.query.filter_by(customer_id=int(current_user_id)).all()
+            dish_counts = {}
+            for o in past_orders:
+                for item in o.items:
+                    dish_counts[item.id] = dish_counts.get(item.id, 0) + 1
+            
+            # Sort: User favorites first, then global popularity
+            dishes.sort(key=lambda x: (dish_counts.get(x.id, 0), x.rating_count), reverse=True)
+        else:
+            # Visitor: Sort by Popularity and Rating
+            dishes.sort(key=lambda x: (x.rating_count, x.average_rating), reverse=True)
 
         # Return sorted list with Chef Details
         menu_data = []
         for d in dishes:
-            # Fetch Chef Name
+            # Fetch Chef Name and Rating
             chef_name = "Unknown Chef"
+            chef_rating = 0.0
             if d.chef_id:
                 chef = User.query.get(d.chef_id)
                 if chef:
                     chef_name = chef.username
+                    chef_rating = chef.avg_rating
 
             menu_data.append({
                 'id': d.id,
@@ -351,7 +396,8 @@ def get_public_menu():
                 'image_url': d.image_url,
                 'rating': d.average_rating,
                 'is_vip_only': d.is_vip_only or False,
-                'chef_name': chef_name # ✅ ADDED
+                'chef_name': chef_name,
+                'chef_rating': chef_rating
             })
 
         return jsonify(menu_data), 200

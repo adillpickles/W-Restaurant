@@ -184,3 +184,10 @@ class Review(db.Model):
     # Relationships
     dish = db.relationship('Dish', backref=db.backref('reviews', lazy='dynamic'))
     customer = db.relationship('User', backref='posted_reviews')
+
+class FlaggedAI(db.Model):
+    __tablename__ = 'flagged_ai'
+    id = db.Column(db.Integer, primary_key=True)
+    question = db.Column(db.Text)
+    answer = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
