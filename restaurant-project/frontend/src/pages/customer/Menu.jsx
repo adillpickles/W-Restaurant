@@ -77,12 +77,15 @@ const Menu = () => {
   const placeOrder = async () => {
     try {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
-      alert(`Success! Order #${res.data.order_id} placed. ${res.data.become_vip_message}`);
+      alert(`Success! Order #${res.data.order_id} placed. ${res.data.vip_message}`);
       // ✅ FIX: Clear user-specific cart
       setCart([]);
       localStorage.removeItem(cartKey);
       const updatedUser = { ...user, wallet: res.data.new_balance };
-      if (res.data.vip_status) updatedUser.role = 'vip';
+      if (res.data.vip_status) {
+          updatedUser.role = 'vip';
+          updatedUser.vip_orders_count = res.data.vip_orders_count;
+          }
       localStorage.setItem('user', JSON.stringify(updatedUser));
       setUser(updatedUser);
     } catch (err) {

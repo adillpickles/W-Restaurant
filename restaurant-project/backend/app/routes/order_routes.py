@@ -88,15 +88,16 @@ def place_order():
 
     # Track amount of VIP orders, every 3 order -> 1 free delivery
     is_free = False
+    vip_message = ''
     if user.role == 'vip':
         user.vip_orders_count += 1 # increment before 3-order check for clear logic
         # If this is the 3rd, 6th, 9th order... it is free delivery
         if user.vip_orders_count % 3 == 0:
             is_free = True
+            vip_message = 'There will be no delivery fee for this order!'
 
     # Spend > $100 -> become VIP
     # Place 3 or more orders -> become VIP
-    vip_message = ''
     if user.role == 'customer':
         if user.total_spent > 100:
             user.role = 'vip'
@@ -123,7 +124,8 @@ def place_order():
 
     return jsonify({
         'message': 'Order placed successfully! Delivery bidding started.',
-        'become_vip_message': vip_message,
+        'vip_message': vip_message,
+        'vip_orders_count': user.vip_orders_count,
         'order_id': new_order.id,
         'new_balance': user.wallet_balance,
         'vip_status': user.role == 'vip'
