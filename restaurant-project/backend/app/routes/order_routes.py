@@ -94,22 +94,28 @@ def place_order():
     is_free = False
     vip_message = ''
     if user.role == 'vip':
-        user.vip_orders_count += 1 # increment before 3-order check for clear logic
+        user.vip_orders_count += 1  # increment before 3-order check for clear logic
         # If this is the 3rd, 6th, 9th order... it is free delivery
         if user.vip_orders_count % 3 == 0:
             is_free = True
             vip_message = 'There will be no delivery fee for this order!'
 
+    # don't let customer become VIP if they have outstanding complaints
+    user_complaints = Complaint.query.filter_by(target_id=user.id, status="OPEN" or "DISPUTED").all()
+    outstanding_complaints_count = len(user_complaints)
+    print(user_complaints)
+    if outstanding_complaints_count > 0:
+        vip_message = 'Unfortunately, you can\'t be VIP since you have outstanding complaints.'
+
     # Spend > $100 -> become VIP
     # Place 3 or more orders -> become VIP
-    if user.role == 'customer':
+    if user.role == 'customer' and outstanding_complaints_count == 0:
         if user.total_spent > 100:
             user.role = 'vip'
             vip_message = 'Congratulations! You became a VIP after spending over $100!'
         if user.orders_count >= 3:
             user.role = 'vip'
             vip_message = 'Congratulations! You became a VIP for ordering 3 times!'
-
 
     # 6. Create Order
     new_order = Order(
