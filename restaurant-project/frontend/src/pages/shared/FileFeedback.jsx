@@ -39,12 +39,12 @@ const FileFeedback = () => {
             }));
         } 
         else if (user.role === 'chef' || user.role === 'demoted_chef') {
-            // Chefs see kitchen orders
-            res = await api.get('/staff/kitchen_orders');
+            // Chefs see PAST delivered orders
+            res = await api.get('/staff/history');
             data = res.data.map(o => ({
-                id: o.order_id,
+                id: o.id,
                 total: 0, 
-                date: o.created_at,
+                date: o.date,
                 description: `Customer: ${o.customer} (Items: ${o.items.join(', ')})`
             }));
         }

@@ -64,9 +64,15 @@ def place_order():
     # 5. Calculate Cart Total
     subtotal = sum(d.price for d in dishes)
 
-    # 2. VIP Discount (5%)
+    # 2. Discounts
     total_price = subtotal
-    if user.role == 'vip':
+    msg = ""
+    
+    # New User Deal: 50% off first order
+    if user.orders_count == 0:
+        total_price = subtotal * 0.50
+        msg = " 🎉 50% New User Discount Applied!"
+    elif user.role == 'vip':
         total_price = subtotal * 0.95
 
     # 3. RECKLESS CHECK
@@ -177,7 +183,7 @@ def place_order():
     db.session.commit()
 
     return jsonify({
-        'message': 'Order placed successfully! Delivery bidding started.',
+        'message': 'Order placed successfully!' + msg,
         'vip_message': vip_message,
         'vip_orders_count': user.vip_orders_count,
         'order_id': new_order.id,

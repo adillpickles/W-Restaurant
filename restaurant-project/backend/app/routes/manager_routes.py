@@ -522,6 +522,8 @@ def get_flagged_ai():
         'id': f.id,
         'question': f.question,
         'answer': f.answer,
+        'reason': f.reason,
+        'kb_author_id': f.kb_author_id,
         'created_at': f.created_at.isoformat()
     } for f in flags]), 200
 

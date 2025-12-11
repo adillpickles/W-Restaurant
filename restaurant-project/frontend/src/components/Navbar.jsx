@@ -100,7 +100,7 @@ const Navbar = () => {
             
             <div className="flex flex-col items-end">
                 <span className="text-sm font-semibold">{user.username}</span>
-                <span className="text-xs text-gray-500 uppercase">{user.role}</span>
+                <Link to="/settings" className="text-xs text-blue-600 hover:underline">Settings</Link>
             </div>
 
             <button onClick={handleLogout} className="text-red-600 font-bold hover:underline">

@@ -176,8 +176,18 @@ class KnowledgeBase(db.Model):
     __tablename__ = 'knowledge_base'
     
     id = db.Column(db.Integer, primary_key=True)
-    keywords = db.Column(db.String(200), nullable=False) # Stored as "vegan, food, green"
+    author_id = db.Column(db.Integer, db.ForeignKey('users.id')) # ✅ Track who wrote it
+    keywords = db.Column(db.String(200), nullable=False)
     answer = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class FlaggedAI(db.Model):
+    __tablename__ = 'flagged_ai'
+    id = db.Column(db.Integer, primary_key=True)
+    question = db.Column(db.Text)
+    answer = db.Column(db.Text)
+    reason = db.Column(db.Text)
+    kb_author_id = db.Column(db.Integer, nullable=True) # ✅ Track the culprit
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class Review(db.Model):
@@ -194,11 +204,3 @@ class Review(db.Model):
     # Relationships
     dish = db.relationship('Dish', backref=db.backref('reviews', lazy='dynamic'))
     customer = db.relationship('User', backref='posted_reviews')
-
-class FlaggedAI(db.Model):
-    __tablename__ = 'flagged_ai'
-    id = db.Column(db.Integer, primary_key=True)
-    question = db.Column(db.Text)
-    answer = db.Column(db.Text)
-    reason = db.Column(db.Text) # Why the customer flagged it
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)

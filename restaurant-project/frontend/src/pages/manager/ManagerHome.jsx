@@ -698,6 +698,19 @@ const ManagerHome = () => {
                     <p className="font-bold text-red-700 uppercase text-xs">AI Answer:</p>
                     <p className="text-gray-800 bg-gray-50 p-2 rounded border border-red-200">{flag.answer}</p>
                   </div>
+                  
+                  {/* ✅ NEW: Ban Author Button */}
+                  <div className="mt-4 flex justify-between items-center">
+                       {flag.kb_author_id && (
+                           <button 
+                             onClick={() => handleFireEmployee(flag.kb_author_id, "KB Author")}
+                             className="text-xs bg-red-600 text-white px-3 py-1 rounded font-bold hover:bg-red-700"
+                           >
+                             🔥 Ban Author (ID: {flag.kb_author_id})
+                           </button>
+                       )}
+                       <span className="text-xs text-red-500 font-bold italic">Reviewing...</span>
+                  </div>
                 </div>
               ))}
             </div>

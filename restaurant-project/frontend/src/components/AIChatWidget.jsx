@@ -21,22 +21,26 @@ const AIChatWidget = () => {
     
     try {
       const res = await api.post('/ai/chat', { question: input });
-      setMessages([...newHistory, { role: res.data.source, text: res.data.answer }]);
+      // Store author_id in the message object for flagging later
+      setMessages([...newHistory, { 
+          role: res.data.source, 
+          text: res.data.answer, 
+          author_id: res.data.author_id 
+      }]);
     } catch (err) {
       setMessages([...newHistory, { role: 'llm', text: "Sorry, I'm having trouble connecting right now." }]);
     }
   };
 
-  const handleRate = async (rating, question, answer) => {
+  const handleRate = async (rating, question, answer, author_id) => {
     if (rating === 1) {
       // Likes go straight through
       try {
         await api.post('/ai/rate_response', { rating, question, answer });
-        // Visual feedback could be added here (e.g. change icon color)
       } catch (err) { console.error("Rating failed"); }
     } else {
       // Dislikes open the modal
-      setPendingFlag({ question, answer });
+      setPendingFlag({ question, answer, author_id }); // Store author_id
       setShowFlagModal(true);
     }
   };
@@ -48,7 +52,8 @@ const AIChatWidget = () => {
         rating: 0, 
         question: pendingFlag.question, 
         answer: pendingFlag.answer,
-        reason: flagReason 
+        reason: flagReason,
+        kb_author_id: pendingFlag.author_id
       });
       setShowFlagModal(false);
       setFlagReason('');
@@ -95,7 +100,7 @@ const AIChatWidget = () => {
                       👍 Good
                     </button>
                     <button 
-                      onClick={() => handleRate(0, messages[i-1]?.text, m.text)} 
+                      onClick={() => handleRate(0, messages[i-1]?.text, m.text, m.author_id)}
                       className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200"
                     >
                       👎 Flag (0)

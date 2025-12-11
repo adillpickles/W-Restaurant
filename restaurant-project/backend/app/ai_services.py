@@ -32,7 +32,7 @@ def get_ai_chat_response(question):
         keywords = [k.strip().lower() for k in entry.keywords.split(',')]
         for k in keywords:
             if k in question_lower:
-                return {"source": "bot", "answer": entry.answer}
+                return {"source": "bot", "answer": entry.answer, "author_id": entry.author_id}
     
     # 2. LLM Fallback (Mocked for stability)
     # In a real app, you would call OpenAI here.

@@ -66,6 +66,30 @@ def get_kitchen_orders():
             })
             
     return jsonify(kitchen_queue)
+@staff_bp.route('/history', methods=['GET'])
+@jwt_required()
+def get_chef_history():
+    """Get past orders that included this chef's dishes."""
+    current_user_id = int(get_jwt_identity())
+    
+    # Logic: Find orders containing dishes made by this chef
+    my_dishes = Dish.query.filter_by(chef_id=current_user_id).all()
+    my_dish_ids = [d.id for d in my_dishes]
+    
+    # Get Delivered orders
+    orders = Order.query.filter_by(status='DELIVERED').order_by(Order.created_at.desc()).all()
+    
+    history = []
+    for o in orders:
+        # Check if order had my items
+        if any(item.id in my_dish_ids for item in o.items):
+             history.append({
+                'id': o.id,
+                'customer': o.customer.username,
+                'date': o.created_at.strftime('%Y-%m-%d'),
+                'items': [i.name for i in o.items if i.id in my_dish_ids]
+             })
+    return jsonify(history)
 
 @staff_bp.route('/mark_ready/<int:order_id>', methods=['POST'])
 @jwt_required()
@@ -229,9 +253,11 @@ def add_kb():
             or profanity.contains_profanity(data['answer'])):
         return jsonify({'error': 'Profanity detected!'}), 400
 
+    current_user_id = int(get_jwt_identity())
     new_entry = KnowledgeBase(
         keywords=data['keywords'],
-        answer=data['answer']
+        answer=data['answer'],
+        author_id=current_user_id
     )
     db.session.add(new_entry)
     db.session.commit()

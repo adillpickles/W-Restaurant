@@ -38,6 +38,7 @@ function App() {
           <Route path="/customer/feedback" element={<ProtectedRoute role="customer"><MyFeedback /></ProtectedRoute>} />
 
           {/* Chef Routes */}
+          <Route path="/settings" element={<ProtectedRoute roles={['customer', 'vip', 'chef', 'delivery', 'manager', 'demoted_chef', 'demoted_delivery']}><Settings /></ProtectedRoute>} />
           <Route path="/chef" element={<ProtectedRoute roles={['chef', 'demoted_chef']}><ChefHome /></ProtectedRoute>} />
           <Route path="/chef/file-feedback" element={<ProtectedRoute roles={['chef', 'demoted_chef']}><FileFeedback /></ProtectedRoute>} />
           <Route path="/chef/feedback" element={<ProtectedRoute roles={['chef', 'demoted_chef']}><MyFeedback /></ProtectedRoute>} />

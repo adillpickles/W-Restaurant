@@ -38,7 +38,8 @@ def rate_response():
         # Save to DB for Manager
         # ✅ FIX: Capture the reason sent from frontend
         reason = data.get('reason', 'No reason provided')
-        flag = FlaggedAI(question=question, answer=answer, reason=reason)
+        kb_author_id = data.get('kb_author_id') # Passed from frontend if available
+        flag = FlaggedAI(question=question, answer=answer, reason=reason, kb_author_id=kb_author_id)
         db.session.add(flag)
         db.session.commit()
         print(f"URGENT MANAGER REVIEW: Outrageous AI Answer.\nQ: {question}\nA: {answer}")
