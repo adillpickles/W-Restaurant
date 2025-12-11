@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.models import db, User, ForumThread, ForumComment
+from better_profanity import profanity
 
 forum_bp = Blueprint('forum', __name__)
 
@@ -60,6 +61,10 @@ def create_thread():
         return jsonify({'error': 'Visitors cannot post.'}), 403
         
     data = request.json
+
+    if profanity.contains_profanity(data['title']) or profanity.contains_profanity(data['body']):
+        return jsonify({'error': 'Profanity detected! Please be nice!'}), 403
+
     new_thread = ForumThread(
         title=data['title'],
         body=data['body'],
@@ -89,6 +94,10 @@ def add_comment(thread_id):
         return jsonify({'error': 'This thread is locked. No new comments allowed.'}), 403
     
     data = request.json
+
+    if profanity.contains_profanity(data['title'])  or profanity.contains_profanity(data['body']):
+        return jsonify({'error': 'Profanity detected! Please be nice!'}), 403
+
     new_comment = ForumComment(
         thread_id=thread_id,
         author_id=user.id,
