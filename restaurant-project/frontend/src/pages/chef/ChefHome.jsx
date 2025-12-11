@@ -198,7 +198,15 @@ const ChefHome = () => {
             dishes.map(dish => (
               <div key={dish.id} className="bg-white p-6 rounded-xl shadow border border-gray-200 flex justify-between items-start hover:shadow-lg transition">
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
+                  <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                    {dish.name}
+                    {/* ✅ NEW: VIP Badge */}
+                    {dish.is_vip_only && (
+                        <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full border border-yellow-300">
+                            🔒 VIP Only
+                        </span>
+                    )}
+                  </h3>
                   <p className="text-gray-500 text-sm mt-1 mb-3">{dish.description}</p>
                   <div className="flex gap-4 text-sm">
                     <span className="font-bold text-green-700">${dish.price}</span>

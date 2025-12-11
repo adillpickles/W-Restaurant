@@ -23,7 +23,11 @@ def place_order():
     user = _get_current_user()
     if not user:
         return jsonify({'error': 'User not found'}), 404
-
+    
+    # FIX: Block Demoted Staff from acting as Customers
+    if user.role in ['demoted_chef', 'demoted_delivery']:
+        return jsonify({'error': 'Your account is restricted. You cannot place orders.'}), 403
+    
     data = request.json or {}
     items_data = data.get('items', [])  # List of {id, price}
     if not items_data:
@@ -176,6 +180,8 @@ def rate_dish():
     if not dish:
         return jsonify({'error': 'Dish not found'}), 404
 
+    current_user_id = int(get_jwt_identity()) 
+
     # FIX: Verify user actually ordered this dish and it was DELIVERED
     # Join Order -> order_items -> Dish to find if this user bought this dish
     # and if that specific order is 'DELIVERED'
@@ -196,6 +202,11 @@ def rate_dish():
         
     if not has_valid_order:
         return jsonify({'error': 'You can only rate dishes from delivered orders.'}), 400
+    
+    # FIX: Prevent Infinite Rating Spam
+    existing_review = Review.query.filter_by(dish_id=dish_id, customer_id=current_user_id).first()
+    if existing_review:
+         return jsonify({'error': 'You have already rated this dish.'}), 400
 
     # FIX: Save the Review object
     comment = data.get('comment', '').strip()

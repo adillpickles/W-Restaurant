@@ -65,7 +65,12 @@ def login():
         
     # Check Blacklist/Fired Status
     if user.is_blacklisted:
-        return jsonify({'error': 'Your account has been terminated/blacklisted.'}), 403
+        reason = "Account Terminated."
+        if user.role == 'fired':
+            reason = "You have been FIRED due to multiple demotions/complaints."
+        elif user.role == 'deregistered':
+            reason = "Account DEREGISTERED due to excessive warnings (3+)."
+        return jsonify({'error': reason}), 403
 
     # FIX: Block Pending Users
     if user.role == 'pending':

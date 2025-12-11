@@ -8,6 +8,24 @@ def _get_current_user():
     user_id = get_jwt_identity()
     return User.query.get(int(user_id))
 
+# Helper to clean up banned user data
+def cleanup_banned_user_assets(user_id):
+    # 1. Cancel Bids by this user (Driver)
+    Bid.query.filter_by(delivery_person_id=user_id).delete()
+    
+    # 2. Unassign Orders assigned to this user (Driver)
+    assigned_orders = Order.query.filter_by(delivery_person_id=user_id, status='ASSIGNED').all()
+    for o in assigned_orders:
+        o.status = 'BIDDING'
+        o.delivery_person_id = None
+        o.winning_bid_amount = 0.0
+        
+    # 3. Delete Pending Orders placed by this user (Customer)
+    # Only delete if they haven't been picked up/delivered yet
+    my_orders = Order.query.filter_by(customer_id=user_id).filter(Order.status.in_(['PENDING', 'BIDDING'])).all()
+    for o in my_orders:
+        db.session.delete(o)
+
 # ==================== DELIVERY ASSIGNMENT ====================
 
 @manager_bp.route('/pending_assignments', methods=['GET'])
@@ -189,10 +207,44 @@ def fire_employee(user_id):
     
     employee.is_blacklisted = True
     employee.role = 'fired'
+    
+    # ✅ FIX: Cleanup active bids/orders immediately
+    cleanup_banned_user_assets(user_id)
+    
     db.session.commit()
     
     return jsonify({'message': f'{employee.username} has been fired'}), 200
 
+@manager_bp.route('/give_bonus/<int:employee_id>', methods=['POST'])
+@jwt_required()
+def give_bonus(employee_id):
+    """
+    Award a $100 bonus if the employee meets performance criteria.
+    Criteria: Rating > 4.0 OR 3+ Approved Compliments.
+    """
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    employee = User.query.get(employee_id)
+    if not employee:
+        return jsonify({'error': 'Employee not found'}), 404
+        
+    # Check Logic
+    # 1. High Rating (> 4.0)
+    high_rating = employee.avg_rating > 4.0
+    
+    # 2. Compliments (Count approved ones)
+    # Note: We rely on the relationship backref 'compliments_received'
+    approved_compliments = [c for c in employee.compliments_received if c.status == 'APPROVED']
+    good_reputation = len(approved_compliments) >= 3
+    
+    if high_rating or good_reputation:
+        employee.wallet_balance += 100.0
+        db.session.commit()
+        return jsonify({'message': f'SUCCESS: Sent $100 bonus to {employee.username}.'})
+    else:
+        return jsonify({'error': f'Employee not eligible (Rating: {employee.avg_rating:.1f}, Approved Compliments: {len(approved_compliments)}). Needs > 4.0 Rating or 3+ Compliments.'}), 400
 # ==================== COMPLAINT MANAGEMENT ====================
 
 @manager_bp.route('/complaints', methods=['GET'])
@@ -279,6 +331,7 @@ def resolve_complaint():
                     # Second demotion = fire
                     target.is_blacklisted = True
                     target.role = 'fired'
+                    cleanup_banned_user_assets(target.id)
                     msg = f'Complaint upheld. {target.username} has been fired (2nd demotion due to {demotion_reason}). Rating decreased by {rating_decrease:.1f}.'
                 else:
                     # First demotion
@@ -310,6 +363,7 @@ def resolve_complaint():
                 # Blacklist customer
                 target.is_blacklisted = True
                 target.role = 'deregistered'
+                cleanup_banned_user_assets(target.id)
                 msg = f'Complaint upheld. {target.username} has been blacklisted (3 warnings). Rating decreased by {rating_decrease:.1f}.'
             else:
                 msg = f'Complaint upheld. Warning issued to {target.username} (weight: {complaint.weight}). Rating decreased by {rating_decrease:.1f}.'
