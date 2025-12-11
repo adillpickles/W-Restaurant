@@ -83,7 +83,7 @@ const handleRate = async (dishId, dishName) => {
         <div className="bg-white/80 p-6 rounded-xl shadow border border-white/50">
           <h2 className="text-xl font-bold mb-4 text-gray-800">Quick Actions</h2>
           <div className="space-y-3">
-            <Link to="/customer/menu" className="block w-full text-center bg-primary-red text-white py-2 rounded-lg font-bold hover:bg-red-700 transition">
+            <Link to="/menu" className="block w-full text-center bg-primary-red text-white py-2 rounded-lg font-bold hover:bg-red-700 transition">
               Order Food
             </Link>
             <Link to="/customer/wallet" className="block w-full text-center bg-white border border-gray-300 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-50 transition">
