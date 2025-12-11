@@ -296,8 +296,23 @@ const ManagerHome = () => {
                       <div className="flex gap-4 mt-2 text-sm">
                         <span className="text-gray-600">Rating: <strong>{emp.rating}⭐</strong></span>
                         <span className="text-gray-600">Warnings: <strong className="text-red-600">{emp.warnings}</strong></span>
-                        <span className="text-gray-600">Demotions: <strong>{emp.demotion_count}</strong></span>
+                        <span className="text-green-600">Compliments: <strong>{emp.compliments_count}</strong></span>
                       </div>
+                    </div>
+                    {/* ✅ NEW: Bonus Button */}
+                    <div className="flex flex-col gap-2">
+                       <button 
+                        onClick={async () => {
+                          try {
+                            const res = await api.post(`/manager/give_bonus/${emp.id}`);
+                            alert(res.data.message);
+                            fetchData();
+                          } catch (err) { alert(err.response?.data?.error); }
+                        }}
+                        className="bg-yellow-400 text-yellow-900 px-3 py-1 rounded font-bold text-sm hover:bg-yellow-500 transition shadow-sm"
+                      >
+                        💰 Bonus ($100)
+                      </button>
                     </div>
                   </div>
                 </div>

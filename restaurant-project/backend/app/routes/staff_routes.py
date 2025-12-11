@@ -53,6 +53,15 @@ def add_dish():
     )
     
     db.session.add(new_dish)
+    
+    # new Auto-add to Knowledge Base
+    # This lets the AI Chatbot know about the new dish immediately
+    kb_entry = KnowledgeBase(
+        keywords=f"{new_dish.name}, {new_dish.ingredients}, menu, dish",
+        answer=f"Our {new_dish.name} is a delicious dish made with {new_dish.ingredients}. {new_dish.description} It costs ${new_dish.price}."
+    )
+    db.session.add(kb_entry)
+
     db.session.commit()
     
     return jsonify({'message': 'Dish added successfully.'})

@@ -45,9 +45,22 @@ def place_order():
     if not dish_ids:
         return jsonify({'error': 'No valid item IDs provided'}), 400
 
-    dishes = [Dish.query.get(dish_id) for dish_id in dish_ids]
+    # 1. Fetch Unique Dishes from DB to check existence
+    unique_ids = set(dish_ids)
+    fetched_dishes = Dish.query.filter(Dish.id.in_(unique_ids)).all()
+    
+    # 2. Check if all items exist
+    if len(fetched_dishes) != len(unique_ids):
+        return jsonify({'error': 'One or more items not found in menu'}), 400
+        
+    # 3. Create a Lookup Map {id: DishObject}
+    dish_map = {d.id: d for d in fetched_dishes}
+    
+    # 4. Reconstruct the full list PRESERVING QUANTITIES
+    # If dish_ids is [1, 1, 2], this gives [Dish(1), Dish(1), Dish(2)]
+    dishes = [dish_map[id] for id in dish_ids]
 
-    # 1. Calculate Cart Total [cite: 981]
+    # 5. Calculate Cart Total
     subtotal = sum(d.price for d in dishes)
 
     # 2. VIP Discount (5%) [cite: 983]
@@ -55,9 +68,9 @@ def place_order():
     if user.role == 'vip':
         total_price = subtotal * 0.95
 
-    # 3. RECKLESS CHECK [cite: 999]
-    # "If price > deposited money, reject and give warning"
-    if (user.wallet_balance or 0) < total_price:
+    # 3. RECKLESS CHECK
+    # Managers are immune to reckless warnings (they run the place)
+    if (user.wallet_balance or 0) < total_price and user.role != 'manager':
         user.warnings = (user.warnings or 0) + 1
 
         # VIP demotion if 2 warnings
@@ -144,6 +157,26 @@ def place_order():
         'new_balance': user.wallet_balance,
         'vip_status': user.role == 'vip'
     }), 201
+
+@order_bp.route('/warnings', methods=['GET'])
+@jwt_required()
+def get_warnings():
+    """
+    Get details of warnings (Upheld Complaints) against the user.
+    """
+    user = _get_current_user()
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+        
+    # Fetch UPHELD complaints where this user is the target
+    complaints = Complaint.query.filter_by(target_id=user.id, status='UPHELD').order_by(Complaint.created_at.desc()).all()
+    
+    return jsonify([{
+        'id': c.id,
+        'reason': c.description,
+        'date': c.created_at.strftime('%Y-%m-%d'),
+        'weight': c.weight
+    } for c in complaints])
 
 @order_bp.route('/history', methods=['GET'])
 @jwt_required()

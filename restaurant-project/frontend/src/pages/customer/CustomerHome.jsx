@@ -6,7 +6,8 @@ import WarningBadge from '../../components/WarningBadge';
 const CustomerHome = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [history, setHistory] = useState([]);
-
+  const [showAll, setShowAll] = useState(false); // NEW
+  const [warnings, setWarnings] = useState([]); // ✅ NEW
 const handleRate = async (dishId, dishName) => {
     const rating = prompt(`Rate ${dishName} (1-5 stars):`);
     if (!rating) return;
@@ -39,13 +40,16 @@ const handleRate = async (dishId, dishName) => {
   };
   
   useEffect(() => {
-    // Fetch recent order history
     const fetchData = async () => {
       try {
-        const res = await api.get('/orders/history');
-        setHistory(res.data.slice(0, 3)); // Just show last 3
+        const [histRes, warnRes] = await Promise.all([
+          api.get('/orders/history'),
+          api.get('/orders/warnings')
+        ]);
+        setHistory(histRes.data);
+        setWarnings(warnRes.data);
       } catch (err) {
-        console.error("Failed to fetch history");
+        console.error("Failed to fetch data");
       }
     };
     fetchData();
@@ -76,6 +80,30 @@ const handleRate = async (dishId, dishName) => {
           )}
           <WarningBadge count={user.warnings} max_warnings={max_warnings} />
         </div>
+        {/* ✅ NEW: Warning Details Section */}
+      {warnings.length > 0 && (
+        <div className="bg-red-50 border border-red-200 p-6 rounded-xl animate-fade-in">
+          <h2 className="text-xl font-bold text-red-800 mb-4 flex items-center gap-2">
+            ⚠️ Active Account Warnings
+          </h2>
+          <div className="space-y-3">
+            {warnings.map(warn => (
+              <div key={warn.id} className="bg-white p-3 rounded-lg border border-red-100 shadow-sm flex justify-between items-center">
+                <div>
+                  <p className="font-bold text-gray-800">{warn.reason}</p>
+                  <p className="text-xs text-gray-500">Date: {warn.date}</p>
+                </div>
+                <span className="bg-red-100 text-red-800 text-xs font-bold px-3 py-1 rounded-full">
+                  +{warn.weight} Warning{warn.weight > 1 ? 's' : ''}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-red-600 mt-4 italic">
+            * Warning limit reached? Your account will be automatically deregistered.
+          </p>
+        </div>
+      )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -100,12 +128,25 @@ const handleRate = async (dishId, dishName) => {
 
         {/* Recent Orders */}
         <div className="col-span-2 bg-white/80 p-6 rounded-xl shadow border border-white/50">
-          <h2 className="text-xl font-bold mb-4 text-gray-800">Recent Orders</h2>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold text-gray-800">Order History</h2>
+            {/* ✅ NEW: Toggle Button */}
+            {history.length > 3 && (
+              <button 
+                onClick={() => setShowAll(!showAll)}
+                className="text-sm text-blue-600 hover:underline font-semibold"
+              >
+                {showAll ? 'Show Less' : 'Show All'}
+              </button>
+            )}
+          </div>
+
           {history.length === 0 ? (
             <p className="text-gray-500 italic">No recent orders found.</p>
           ) : (
             <div className="space-y-3">
-              {history.map(order => (
+              {/* ✅ NEW: Slice based on state */}
+              {history.slice(0, showAll ? history.length : 3).map(order => (
                 <div key={order.id} className="flex justify-between items-center p-3 bg-gray-50 rounded border">
                   <div>
                     <span className="font-bold text-gray-800">Order #{order.id}</span>
