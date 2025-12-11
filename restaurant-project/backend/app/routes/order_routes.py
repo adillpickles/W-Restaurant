@@ -25,8 +25,8 @@ def place_order():
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    # FIX: Block Demoted Staff from acting as Customers
-    if user.role in ['demoted_chef', 'demoted_delivery']:
+    # FIX: Block Staff from acting as Customers
+    if user.role not in ['customer', 'vip']:
         return jsonify({'error': 'Your account is restricted. You cannot place orders.'}), 403
     
     data = request.json or {}
