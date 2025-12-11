@@ -59,6 +59,16 @@ def file_complaint():
     if target_id == user.id:
         return jsonify({'error': 'You cannot file a complaint against yourself'}), 400
     
+    # ✅ NEW: Check for OPEN/PENDING duplicate complaints by this user against this target
+    existing_open_complaint = Complaint.query.filter_by(
+        filer_id=user.id,
+        target_id=target_id,
+        status='OPEN'
+    ).first()
+    
+    if existing_open_complaint:
+        return jsonify({'error': 'You already have an open complaint against this person. Please wait for a manager to resolve it.'}), 400
+    
     # ✅ FIXED: Validate complaint direction - include demoted roles
     if user.role in ['customer', 'vip']:
         # Customers can complain about staff (including demoted staff)
@@ -237,6 +247,16 @@ def file_compliment():
     # Can't compliment yourself
     if target_id == user.id:
         return jsonify({'error': 'You cannot compliment yourself'}), 400
+    
+    # ✅ NEW: Check for PENDING duplicate compliments by this user for this target
+    existing_pending_compliment = Compliment.query.filter_by(
+        filer_id=user.id,
+        target_id=target_id,
+        status='PENDING'
+    ).first()
+    
+    if existing_pending_compliment:
+        return jsonify({'error': 'You already have a pending compliment for this person. Please wait for a manager to approve it.'}), 400
     
     # ✅ FIXED: Validate compliment direction - include demoted roles
     if user.role in ['customer', 'vip']:

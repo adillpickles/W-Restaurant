@@ -17,6 +17,7 @@ import FileFeedback from './pages/shared/FileFeedback';
 import MyFeedback from './pages/shared/MyFeedback';
 import KnowledgeBase from './pages/shared/KnowledgeBase'; // NEW
 // import Chatbot from './pages/customer/Chatbot';  // DELETE THIS LINE
+import Settings from './pages/auth/Settings'; // NEW
 
 function App() {
   return (
