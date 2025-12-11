@@ -18,11 +18,14 @@ with app.app_context():
     chef = User(username='ChefAngelo', email='chef@w.com', role='chef', salary=5000.0, avg_rating=4.8)
     chef.set_password('password')
     
-    bad_chef = User(username='ChefGordon', email='gordon@w.com', role='chef', salary=4500.0, avg_rating=1.5) # For firing demo
+    bad_chef = User(username='ChefGordon', email='gordon@w.com', role='demoted_chef', salary=4500.0, avg_rating=1.5)
     bad_chef.set_password('password')
 
     driver = User(username='DriverDave', email='dave@w.com', role='delivery', salary=3000.0, avg_rating=4.9)
     driver.set_password('password')
+
+    bad_driver = User(username='DriverTom', email='tom@w.com', role='demoted_delivery', salary=2500.0, avg_rating=1.9)
+    bad_driver.set_password('password')
 
     # Customers
     vip = User(username='JohnDoeVIP', email='john@test.com', role='vip', wallet_balance=500.00,
@@ -34,7 +37,7 @@ with app.app_context():
                       warnings=2, orders_count=2, vip_orders_count=0)
     broke_user.set_password('password')
 
-    db.session.add_all([mgr, chef, bad_chef, driver, vip, broke_user])
+    db.session.add_all([mgr, chef, bad_chef, driver, bad_driver, vip, broke_user])
     db.session.commit()
 
     # --- 2. MENU (DISHES) ---

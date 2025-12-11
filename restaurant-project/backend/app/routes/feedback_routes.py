@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.models import db, User, Complaint, Compliment
+from better_profanity import profanity
 
 feedback_bp = Blueprint('feedback', __name__)
 
@@ -45,6 +46,9 @@ def file_complaint():
     
     if len(description) < 10:
         return jsonify({'error': 'Description must be at least 10 characters'}), 400
+
+    if profanity.contains_profanity(description):
+        return jsonify({'error': 'Profanity detected! Please be nice!'}), 400
     
     # Verify target exists
     target = User.query.get(target_id)
@@ -154,6 +158,9 @@ def dispute_complaint(complaint_id):
     
     if not dispute_text or len(dispute_text) < 10:
         return jsonify({'error': 'Dispute explanation must be at least 10 characters'}), 400
+
+    if profanity.contains_profanity(dispute_text):
+        return jsonify({'error': 'Profanity detected! Please be nice!'}), 400
     
     complaint.is_disputed = True
     complaint.dispute_text = dispute_text
@@ -218,6 +225,9 @@ def file_compliment():
     
     if len(description) < 10:
         return jsonify({'error': 'Description must be at least 10 characters'}), 400
+
+    if profanity.contains_profanity(description):
+        return jsonify({'error': "Profanity detected! Aren't you filing a compliment?"}), 400
     
     # Verify target exists
     target = User.query.get(target_id)
