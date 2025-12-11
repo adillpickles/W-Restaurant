@@ -4,7 +4,7 @@ import api from '../api';
 const AIChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'bot', text: 'Hi! I am the W Restaurant AI. Ask me about our menu or hours!' }
+    { role: 'llm', text: 'Hi! I am the W Restaurant AI. Ask me about our menu or hours!' }
   ]);
   const [input, setInput] = useState('');
 
@@ -17,9 +17,9 @@ const AIChatWidget = () => {
     
     try {
       const res = await api.post('/ai/chat', { question: input });
-      setMessages([...newHistory, { role: 'bot', text: res.data.answer }]);
+      setMessages([...newHistory, { role: res.data.source, text: res.data.answer }]);
     } catch (err) {
-      setMessages([...newHistory, { role: 'bot', text: "Sorry, I'm having trouble connecting right now." }]);
+      setMessages([...newHistory, { role: 'llm', text: "Sorry, I'm having trouble connecting right now." }]);
     }
   };
 
