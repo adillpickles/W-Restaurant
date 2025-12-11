@@ -18,13 +18,13 @@ with app.app_context():
     chef = User(username='ChefAngelo', email='chef@w.com', role='chef', salary=5000.0, avg_rating=4.8)
     chef.set_password('password')
     
-    bad_chef = User(username='ChefGordon', email='gordon@w.com', role='demoted_chef', salary=4500.0, avg_rating=1.5)
+    bad_chef = User(username='ChefGordon', email='gordon@w.com', role='demoted_chef', salary=4500.0, avg_rating=2.7)
     bad_chef.set_password('password')
 
     driver = User(username='DriverDave', email='dave@w.com', role='delivery', salary=3000.0, avg_rating=4.9)
     driver.set_password('password')
 
-    bad_driver = User(username='DriverTom', email='tom@w.com', role='demoted_delivery', salary=2500.0, avg_rating=1.9)
+    bad_driver = User(username='DriverTom', email='tom@w.com', role='demoted_delivery', salary=2500.0, avg_rating=3)
     bad_driver.set_password('password')
 
     # Customers
