@@ -23,6 +23,7 @@ const Menu = () => {
   const [loading, setLoading] = useState(true);
   const [selectedChef, setSelectedChef] = useState(null); // For Modal
   const [showConfirmModal, setShowConfirmModal] = useState(false); // ✅ NEW: Confirm Modal
+  const [deliveryAddress, setDeliveryAddress] = useState('123 Main St (Default)');
   
   // ✅ FIX: Make cart user-specific
   // FIX: Handle Visitor cart (user is null) 
@@ -86,7 +87,7 @@ const Menu = () => {
   const confirmAndPlaceOrder = async () => {
     setShowConfirmModal(false); // Close modal
     try {
-      const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
+      const res = await api.post('/orders/place', { items: cart, address: deliveryAddress });
       alert(`Success! Order #${res.data.order_id} placed. ${res.data.vip_message}`);
       // ✅ FIX: Clear user-specific cart
       setCart([]);
@@ -315,8 +316,13 @@ const Menu = () => {
         <div className="space-y-4">
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                 <h4 className="font-bold text-gray-700 mb-2">Delivery Details</h4>
-                <p className="text-sm"><strong>Name:</strong> {user?.username}</p>
-                <p className="text-sm"><strong>Address:</strong> 123 Main St (Default)</p>
+                <p className="text-sm mb-2"><strong>Name:</strong> {user?.username}</p>
+                <label className="text-sm font-bold block mb-1">Address:</label>
+                <input 
+                    className="w-full border p-2 rounded text-sm"
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                />
             </div>
             
             <div className="border-t pt-2">

@@ -61,7 +61,8 @@ def get_kitchen_orders():
                 'order_id': order.id,
                 'status': order.status,
                 'created_at': order.created_at.strftime('%H:%M'),
-                'items': [item.name for item in my_items_in_order]
+                'items': [item.name for item in my_items_in_order],
+                'customer': order.customer.username # ✅ Added for Feedback
             })
             
     return jsonify(kitchen_queue)

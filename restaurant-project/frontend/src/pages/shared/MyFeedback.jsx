@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import Modal from '../../components/Modal'; // ✅ Import
 
 const MyFeedback = () => {
+  const [disputeModal, setDisputeModal] = useState({ isOpen: false, id: null });
+  const [disputeText, setDisputeText] = useState('');
   const [complaints, setComplaints] = useState([]);
   const [compliments, setCompliments] = useState([]);
   const [complaintsAgainstMe, setComplaintsAgainstMe] = useState([]);
@@ -35,19 +38,21 @@ const MyFeedback = () => {
     }
   };
 
-  const handleDispute = async (complaintId) => {
-    const disputeText = prompt('Explain why you believe this complaint is unfair:');
-    if (!disputeText || disputeText.trim().length < 10) {
-      alert('Dispute explanation must be at least 10 characters');
-      return;
-    }
+  const openDispute = (id) => {
+    setDisputeModal({ isOpen: true, id });
+    setDisputeText('');
+  };
 
+  const submitDispute = async () => {
+    if (disputeText.trim().length < 10) return alert('Explanation must be 10+ chars');
+    
     try {
-      await api.post(`/feedback/dispute_complaint/${complaintId}`, { dispute_text: disputeText });
-      alert('Dispute submitted! A manager will review it.');
+      await api.post(`/feedback/dispute_complaint/${disputeModal.id}`, { dispute_text: disputeText });
+      alert('Dispute submitted!');
+      setDisputeModal({ isOpen: false, id: null });
       fetchAllFeedback();
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to submit dispute');
+      alert(err.response?.data?.error);
     }
   };
 
@@ -208,7 +213,7 @@ const MyFeedback = () => {
                       </div>
                       {complaint.status === 'OPEN' && !complaint.is_disputed && (
                         <button
-                          onClick={() => handleDispute(complaint.id)}
+                          onClick={() => openDispute(complaint.id)}
                           className="bg-orange-500 text-white px-4 py-2 rounded text-sm font-bold hover:bg-orange-600"
                         >
                           Dispute
@@ -260,6 +265,20 @@ const MyFeedback = () => {
           )}
         </div>
       )}
+      
+      <Modal isOpen={disputeModal.isOpen} onClose={() => setDisputeModal({isOpen:false, id:null})} title="🛡️ Dispute Complaint">
+        <p className="text-sm text-gray-600 mb-2">Explain why this complaint is unfair:</p>
+        <textarea
+            className="w-full border p-2 rounded"
+            rows="4"
+            value={disputeText}
+            onChange={e => setDisputeText(e.target.value)}
+            placeholder="My side of the story..."
+        />
+        <button onClick={submitDispute} className="w-full bg-orange-500 text-white py-2 mt-4 rounded font-bold">
+            Submit Dispute
+        </button>
+      </Modal>
     </div>
   );
 };

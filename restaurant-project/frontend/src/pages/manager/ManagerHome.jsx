@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api';
+import Modal from '../../components/Modal'; // ✅ Import Modal
 
 const ManagerHome = () => {
   const [employees, setEmployees] = useState([]);
@@ -9,8 +10,13 @@ const ManagerHome = () => {
   const [pendingUsers, setPendingUsers] = useState([]);
   const [flaggedAI, setFlaggedAI] = useState([]); // ✅ NEW
   const [activeTab, setActiveTab] = useState('overview');
+  const [stats, setStats] = useState({ revenue: 0, orders: 0 });
   const [newEmployee, setNewEmployee] = useState({ username: '', email: '', password: '', role: 'chef', salary: '' });
-
+// ✅ Modal States
+  const [modalType, setModalType] = useState(null); // 'FIRE', 'MEMO'
+  const [modalData, setModalData] = useState({});
+  const [modalInput, setModalInput] = useState('');
+  
   useEffect(() => {
     fetchData();
     // eslint-disable-next-line
@@ -35,20 +41,21 @@ const ManagerHome = () => {
 
   const fetchData = async () => {
     try {
-      const [empRes, compRes, compliRes, bidsRes, pendingRes, aiRes] = await Promise.all([
-        api.get('/manager/employees'),
-        api.get('/manager/complaints'),
-        api.get('/manager/compliments'),
-        api.get('/manager/pending_assignments'),
-        api.get('/manager/pending_users'),
-        api.get('/manager/flagged_ai') // ✅ NEW
-      ]);
+      const empRes = await api.get('/manager/employees');
+      const compRes = await api.get('/manager/complaints');
+      const compliRes = await api.get('/manager/compliments');
+      const bidsRes = await api.get('/manager/pending_assignments');
+      const pendingRes = await api.get('/manager/pending_users');
+      const aiRes = await api.get('/manager/flagged_ai');
+      const statsRes = await api.get('/manager/stats');
+
       setEmployees(empRes.data);
       setComplaints(compRes.data);
       setCompliments(compliRes.data);
       setPendingBids(bidsRes.data);
       setPendingUsers(pendingRes.data);
-      setFlaggedAI(aiRes.data); // ✅ NEW
+      setFlaggedAI(aiRes.data);
+      setStats(statsRes.data);
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
@@ -87,23 +94,37 @@ const ManagerHome = () => {
     }
   };
 
+  
   const handleAssignDriver = async (orderId, bidId, lowestAmount, bidAmount) => {
-    try {
-      if (bidAmount > lowestAmount) {
-        const memo = prompt('This is not the lowest bid. Please provide justification:');
-        if (!memo || memo.trim().length < 10) {
-          alert('Justification memo required (min 10 characters)');
-          return;
-        }
-        await api.post('/manager/assign_driver', { order_id: orderId, bid_id: bidId, memo });
-      } else {
+    if (bidAmount > lowestAmount) {
+      // Open Modal for Memo
+      setModalData({ orderId, bidId });
+      setModalType('MEMO');
+      setModalInput('');
+    } else {
+      // Direct Assign
+      try {
         await api.post('/manager/assign_driver', { order_id: orderId, bid_id: bidId });
+        alert('Driver assigned successfully!');
+        fetchData();
+      } catch (err) {
+        alert(err.response?.data?.error);
       }
-      alert('Driver assigned successfully!');
-      fetchData();
-    } catch (err) {
-      alert('Failed to assign driver: ' + (err.response?.data?.error || 'Unknown error'));
     }
+  };
+
+  const submitAssignWithMemo = async () => {
+    if (modalInput.trim().length < 10) return alert('Memo must be 10+ chars');
+    try {
+        await api.post('/manager/assign_driver', { 
+            order_id: modalData.orderId, 
+            bid_id: modalData.bidId, 
+            memo: modalInput 
+        });
+        alert('Driver assigned!');
+        setModalType(null);
+        fetchData();
+    } catch(err) { alert(err.response?.data?.error); }
   };
 
   const handleApproveUser = async (userId, action) => {
@@ -116,30 +137,22 @@ const ManagerHome = () => {
     }
   };
 
-  // ✅ NEW: Fire employee with reason
-  const handleFireEmployee = async (employeeId, employeeName) => {
-    const reason = prompt(`Why are you firing ${employeeName}? Please provide a detailed reason (minimum 10 characters):`);
-    
-    if (!reason) {
-      return; // User cancelled
-    }
-    
-    if (reason.trim().length < 10) {
-      alert('Firing reason must be at least 10 characters long.');
-      return;
-    }
-    
-    if (!window.confirm(`Are you absolutely sure you want to FIRE ${employeeName}?\n\nReason: ${reason}\n\nThis action cannot be undone.`)) {
-      return;
-    }
+  const handleFireEmployee = (employeeId, employeeName) => {
+    setModalData({ id: employeeId, name: employeeName });
+    setModalType('FIRE');
+    setModalInput('');
+  };
 
+  const submitFire = async () => {
+    if (modalInput.trim().length < 10) return alert('Reason must be 10+ chars');
+    if (!window.confirm("Confirm Firing? This cannot be undone.")) return;
+    
     try {
-      const res = await api.post(`/manager/fire/${employeeId}`, { reason });
+      const res = await api.post(`/manager/fire/${modalData.id}`, { reason: modalInput });
       alert(res.data.message);
+      setModalType(null);
       fetchData();
-    } catch (err) {
-      alert('Failed to fire employee: ' + (err.response?.data?.error || 'Unknown error'));
-    }
+    } catch (err) { alert(err.response?.data?.error); }
   };
 
   const formatDate = (isoString) => {
@@ -233,6 +246,14 @@ const ManagerHome = () => {
       {activeTab === 'overview' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Manager Overview</h2>
+          
+          {/* Earnings Card */}
+          <div className="bg-gradient-to-r from-green-700 to-green-600 text-white p-6 rounded-xl shadow-lg mb-6">
+            <h3 className="text-lg font-bold opacity-90">Total Restaurant Revenue</h3>
+            <p className="text-4xl font-bold mt-2">${stats.revenue.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+            <p className="text-sm opacity-75 mt-1">Across {stats.orders} Total Orders</p>
+          </div>
+
           <div className="grid grid-cols-3 gap-6">
             <div className="bg-white p-6 rounded-xl shadow">
               <h3 className="text-lg font-semibold text-gray-600">Total Employees</h3>
@@ -683,6 +704,28 @@ const ManagerHome = () => {
           )}
         </div>
       )}
+
+      {/* Shared Input Modal */}
+      <Modal isOpen={!!modalType} onClose={() => setModalType(null)} title={modalType === 'FIRE' ? '🔥 Fire Employee' : '📝 Justification Memo'}>
+        <p className="mb-2 text-gray-600 text-sm">
+            {modalType === 'FIRE' 
+                ? `Please explain why you are firing ${modalData.name}.` 
+                : 'You selected a higher bid. Please explain why.'}
+        </p>
+        <textarea
+            className="w-full border p-2 rounded"
+            rows="4"
+            placeholder="Minimum 10 characters..."
+            value={modalInput}
+            onChange={e => setModalInput(e.target.value)}
+        />
+        <button 
+            onClick={modalType === 'FIRE' ? submitFire : submitAssignWithMemo}
+            className={`w-full mt-4 py-2 rounded text-white font-bold ${modalType === 'FIRE' ? 'bg-red-600' : 'bg-blue-600'}`}
+        >
+            {modalType === 'FIRE' ? 'Confirm Fire' : 'Confirm Assignment'}
+        </button>
+      </Modal>
     </div>
   );
 };

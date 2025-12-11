@@ -20,11 +20,36 @@ const FileFeedback = () => {
 
   const fetchHistory = async () => {
     try {
-        // We only allow feedback on DELIVERED orders
-        const res = await api.get('/orders/history');
-        // Filter only delivered orders
-        const delivered = res.data.filter(o => o.status === 'DELIVERED');
-        setOrders(delivered);
+        let res;
+        let data = [];
+
+        if (user.role === 'customer' || user.role === 'vip') {
+            res = await api.get('/orders/history');
+            data = res.data.filter(o => o.status === 'DELIVERED');
+        } 
+        else if (user.role === 'delivery' || user.role === 'demoted_delivery') {
+            // Drivers see their deliveries
+            res = await api.get('/delivery/my_deliveries');
+            // Normalize data to match customer history format for the dropdown
+            data = res.data.map(o => ({ 
+                id: o.id, 
+                total: o.pay, // Use pay as total for driver view
+                date: 'Recent', 
+                description: `Customer: ${o.customer} (${o.address})` // Custom label
+            }));
+        } 
+        else if (user.role === 'chef' || user.role === 'demoted_chef') {
+            // Chefs see kitchen orders
+            res = await api.get('/staff/kitchen_orders');
+            data = res.data.map(o => ({
+                id: o.order_id,
+                total: 0, 
+                date: o.created_at,
+                description: `Customer: ${o.customer} (Items: ${o.items.join(', ')})`
+            }));
+        }
+
+        setOrders(data);
     } catch (err) {
         console.error("Failed to load history");
     }
@@ -106,7 +131,9 @@ const FileFeedback = () => {
                 >
                     <option value="">-- Choose Order --</option>
                     {orders.map(o => (
-                        <option key={o.id} value={o.id}>Order #{o.id} ({o.date}) - ${o.total.toFixed(2)}</option>
+                        <option key={o.id} value={o.id}>
+                            Order #{o.id} - {o.description || `$${o.total?.toFixed(2)}`}
+                        </option>
                     ))}
                 </select>
             </div>

@@ -477,6 +477,22 @@ def resolve_compliment(compliment_id):
     
 # ==================== REGISTRATION MANAGEMENT ====================
 
+@manager_bp.route('/stats', methods=['GET'])
+@jwt_required()
+def get_stats():
+    """Get restaurant daily stats."""
+    user = _get_current_user()
+    if user.role != 'manager': return jsonify({'error': 'Unauthorized'}), 403
+    
+    # Calculate Total Earnings (Sum of all orders)
+    total_revenue = db.session.query(db.func.sum(Order.total_amount)).scalar() or 0.0
+    total_orders = Order.query.count()
+    
+    return jsonify({
+        'revenue': total_revenue,
+        'orders': total_orders
+    })
+
 @manager_bp.route('/pending_users', methods=['GET'])
 @jwt_required()
 def get_pending_users():
