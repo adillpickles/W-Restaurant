@@ -88,10 +88,10 @@ const Navbar = () => {
             {/* Manager Link */}
             {user.role === 'manager' && (
                 <>
-                <Link to="/manager" className="hover:text-primary-red">Manager Portal</Link>}
+                <Link to="/manager" className="hover:text-primary-red">Manager Portal</Link>
                 <Link to="/staff/kb" className="hover:text-primary-red">Brain 🧠</Link>
                 </>
-                )}
+            )}
 
             {/* Forum Link - Available to ALL logged-in users */}
             <Link to="/forum" className="hover:text-primary-red">Forum</Link>
