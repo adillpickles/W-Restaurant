@@ -85,7 +85,7 @@ def my_deliveries():
 @jwt_required()
 def update_status():
     """
-    Workflow: ASSIGNED -> ON_ROUTE -> DELIVERED.
+    Workflow: ASSIGNED -> READY -> ON_ROUTE -> DELIVERED.
     """
     claims = get_jwt()
     # ✅ FIXED: Allow demoted_delivery to update status
@@ -98,7 +98,8 @@ def update_status():
     
     # Validation
     valid_flow = {
-        'ASSIGNED': 'ON_ROUTE',
+        'ASSIGNED': 'ON_ROUTE', # Fallback
+        'READY': 'ON_ROUTE',    # Normal flow
         'ON_ROUTE': 'DELIVERED'
     }
     

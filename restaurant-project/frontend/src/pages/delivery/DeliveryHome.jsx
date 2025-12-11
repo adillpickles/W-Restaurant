@@ -44,7 +44,9 @@ const DeliveryHome = () => {
 
   const updateStatus = async (orderId, currentStatus) => {
     let nextStatus = '';
-    if (currentStatus === 'ASSIGNED') nextStatus = 'ON_ROUTE';
+    // if (currentStatus === 'ASSIGNED') nextStatus = 'ON_ROUTE'; // OLD FLOW
+    if (currentStatus === 'ASSIGNED') nextStatus = 'ON_ROUTE'; // Fallback
+    if (currentStatus === 'READY') nextStatus = 'ON_ROUTE'; // Correct Flow
     else if (currentStatus === 'ON_ROUTE') nextStatus = 'DELIVERED';
     else return;
 
@@ -82,7 +84,7 @@ const DeliveryHome = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* ✅ NEW: Bidding Section */}
+        {/* Bidding Section */}
         <div className="bg-white p-6 rounded-xl shadow-lg h-fit">
           <h2 className="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">🚗 Open for Bidding</h2>
           {openOrders.length === 0 ? (
@@ -124,7 +126,7 @@ const DeliveryHome = () => {
         {/* Right Column: Active Jobs & History */}
         <div className="space-y-8">
           
-          {/* ✅ Active Jobs Section */}
+          {/* Active Jobs Section */}
           <div className="bg-white p-6 rounded-xl shadow-lg h-fit">
             <h2 className="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">📦 My Active Jobs</h2>
             {activeJobs.length === 0 ? (
@@ -140,19 +142,36 @@ const DeliveryHome = () => {
                     <p className="text-sm text-gray-600 mb-1">📍 {job.address}</p>
                     <p className="text-sm font-bold text-green-700 mb-3">Payout: ${job.pay.toFixed(2)}</p>
                     
-                    <button 
-                      onClick={() => updateStatus(job.id, job.status)}
-                      className="w-full bg-green-600 text-white py-2 rounded-lg font-bold hover:bg-green-700 transition"
-                    >
-                      {job.status === 'ASSIGNED' ? '🚗 Start Delivery (Go On Route)' : '✅ Mark Delivered'}
-                    </button>
+                    {job.status === 'ASSIGNED' && (
+                        <div className="text-center p-2 bg-yellow-100 text-yellow-800 rounded text-sm font-bold">
+                            ⏳ Waiting for Kitchen...
+                        </div>
+                    )}
+                    
+                    {job.status === 'READY' && (
+                        <button 
+                          onClick={() => updateStatus(job.id, job.status)}
+                          className="w-full bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition animate-pulse"
+                        >
+                          🚗 Pickup & Start Route
+                        </button>
+                    )}
+
+                    {job.status === 'ON_ROUTE' && (
+                        <button 
+                          onClick={() => updateStatus(job.id, job.status)}
+                          className="w-full bg-green-600 text-white py-2 rounded-lg font-bold hover:bg-green-700 transition"
+                        >
+                          ✅ Mark Delivered
+                        </button>
+                    )}
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* 📜 History Section (Hidden until delivered) */}
+          {/* History Section */}
           <div className="bg-white p-6 rounded-xl shadow-lg h-fit opacity-75">
             <h2 className="text-xl font-bold mb-4 text-gray-600 border-b pb-2">📜 Delivery History</h2>
             {pastJobs.length === 0 ? (
@@ -175,7 +194,7 @@ const DeliveryHome = () => {
         </div>
       </div>
 
-      {/* ✅ PRESERVED: Feedback Section */}
+      {/* Feedback Section */}
       <div className="mt-8 bg-white p-6 rounded-xl shadow-lg">
         <h2 className="text-2xl font-bold mb-4 text-gray-800">Customer Feedback</h2>
         <div className="grid grid-cols-2 gap-4">

@@ -7,6 +7,7 @@ const ManagerHome = () => {
   const [compliments, setCompliments] = useState([]);
   const [pendingBids, setPendingBids] = useState([]);
   const [pendingUsers, setPendingUsers] = useState([]);
+  const [flaggedAI, setFlaggedAI] = useState([]); // ✅ NEW
   const [activeTab, setActiveTab] = useState('overview');
   const [newEmployee, setNewEmployee] = useState({ username: '', email: '', password: '', role: 'chef', salary: '' });
 
@@ -34,18 +35,20 @@ const ManagerHome = () => {
 
   const fetchData = async () => {
     try {
-      const [empRes, compRes, compliRes, bidsRes, pendingRes] = await Promise.all([
+      const [empRes, compRes, compliRes, bidsRes, pendingRes, aiRes] = await Promise.all([
         api.get('/manager/employees'),
         api.get('/manager/complaints'),
         api.get('/manager/compliments'),
         api.get('/manager/pending_assignments'),
-        api.get('/manager/pending_users')
+        api.get('/manager/pending_users'),
+        api.get('/manager/flagged_ai') // ✅ NEW
       ]);
       setEmployees(empRes.data);
       setComplaints(compRes.data);
       setCompliments(compliRes.data);
       setPendingBids(bidsRes.data);
       setPendingUsers(pendingRes.data);
+      setFlaggedAI(aiRes.data); // ✅ NEW
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
@@ -213,6 +216,16 @@ const ManagerHome = () => {
           }`}
         >
           ✅ Approvals ({pendingUsers.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('ai_flags')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'ai_flags'
+              ? 'bg-primary-red text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          🚩 AI Flags ({flaggedAI.length})
         </button>
       </div>
 
@@ -628,6 +641,41 @@ const ManagerHome = () => {
                     >
                       Reject
                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* AI Flags Tab */}
+      {activeTab === 'ai_flags' && (
+        <div>
+          <h2 className="text-2xl font-bold mb-6 text-gray-800">🚩 Flagged AI Responses</h2>
+          {flaggedAI.length === 0 ? (
+            <div className="bg-white p-12 rounded-xl shadow text-center">
+              <p className="text-gray-500 text-lg">No flagged responses.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {flaggedAI.map(flag => (
+                <div key={flag.id} className="bg-white p-6 rounded-xl shadow border border-red-200">
+                  <div className="flex justify-between text-sm text-gray-500 mb-2">
+                    <span className="font-bold text-red-700">Flag ID: #{flag.id}</span>
+                    <span>{new Date(flag.created_at).toLocaleString()}</span>
+                  </div>
+                  <div className="mb-3">
+                    <p className="font-bold text-gray-700 uppercase text-xs">User Question:</p>
+                    <p className="text-gray-800 bg-gray-50 p-2 rounded border border-gray-200">{flag.question}</p>
+                  </div>
+                  <div className="mb-3 bg-orange-50 p-2 rounded border border-orange-100">
+                    <p className="font-bold text-orange-800 uppercase text-xs">⚠️ Customer Report:</p>
+                    <p className="text-orange-900 italic">"{flag.reason}"</p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-red-700 uppercase text-xs">AI Answer:</p>
+                    <p className="text-gray-800 bg-gray-50 p-2 rounded border border-red-200">{flag.answer}</p>
                   </div>
                 </div>
               ))}

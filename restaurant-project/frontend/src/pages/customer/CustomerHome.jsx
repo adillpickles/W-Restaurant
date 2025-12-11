@@ -80,7 +80,9 @@ const CustomerHome = () => {
           )}
           <WarningBadge count={user.warnings} max_warnings={max_warnings} />
         </div>
-        {/* ✅ NEW: Warning Details Section */}
+      </div>
+      
+      {/* Warning Details Section */}
       {warnings.length > 0 && (
         <div className="bg-red-50 border border-red-200 p-6 rounded-xl animate-fade-in">
           <h2 className="text-xl font-bold text-red-800 mb-4 flex items-center gap-2">
@@ -104,7 +106,6 @@ const CustomerHome = () => {
           </p>
         </div>
       )}
-      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Quick Actions */}
@@ -130,7 +131,7 @@ const CustomerHome = () => {
         <div className="col-span-2 bg-white/80 p-6 rounded-xl shadow border border-white/50">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold text-gray-800">Order History</h2>
-            {/* ✅ NEW: Toggle Button */}
+            {/* Toggle Button */}
             {history.length > 3 && (
               <button 
                 onClick={() => setShowAll(!showAll)}
@@ -145,7 +146,7 @@ const CustomerHome = () => {
             <p className="text-gray-500 italic">No recent orders found.</p>
           ) : (
             <div className="space-y-3">
-              {/* ✅ NEW: Slice based on state */}
+              {/* Slice based on state */}
               {history.slice(0, showAll ? history.length : 3).map(order => (
                 <div key={order.id} className="flex flex-col p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <div className="flex justify-between items-center mb-2">
@@ -192,7 +193,9 @@ const CustomerHome = () => {
           )}
         </div>
       </div>
-    <Modal isOpen={rateModal.isOpen} onClose={() => setRateModal({ ...rateModal, isOpen: false })} title={`Rate ${rateModal.name}`}>
+      
+      {/* RATING MODAL */}
+      <Modal isOpen={rateModal.isOpen} onClose={() => setRateModal({ ...rateModal, isOpen: false })} title={`Rate ${rateModal.name}`}>
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-gray-700">Score (1-5)</label>

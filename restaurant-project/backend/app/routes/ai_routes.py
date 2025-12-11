@@ -33,10 +33,10 @@ def rate_response():
     rating = data.get('rating')
     question = data.get('question')
     answer = data.get('answer')
-    reason = data.get('reason', 'No reason provided')
     
     if rating == 0:
         # Save to DB for Manager
+        # ✅ FIX: Capture the reason sent from frontend
         reason = data.get('reason', 'No reason provided')
         flag = FlaggedAI(question=question, answer=answer, reason=reason)
         db.session.add(flag)

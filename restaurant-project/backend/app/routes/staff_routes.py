@@ -46,7 +46,8 @@ def get_kitchen_orders():
     my_dish_ids = [d.id for d in my_dishes]
     
     # 2. Find active orders (Bidding, Assigned, On Route)
-    active_statuses = ['BIDDING', 'ASSIGNED', 'ON_ROUTE']
+    # Added 'READY' to tracking list
+    active_statuses = ['BIDDING', 'ASSIGNED', 'READY', 'ON_ROUTE']
     active_orders = Order.query.filter(Order.status.in_(active_statuses)).order_by(Order.created_at.asc()).all()
     
     kitchen_queue = []
@@ -64,6 +65,28 @@ def get_kitchen_orders():
             })
             
     return jsonify(kitchen_queue)
+
+@staff_bp.route('/mark_ready/<int:order_id>', methods=['POST'])
+@jwt_required()
+def mark_ready(order_id):
+    """
+    Chef marks an order as cooked and ready for pickup.
+    Status Flow: ASSIGNED -> READY
+    """
+    claims = get_jwt()
+    if claims.get('role') not in ['chef', 'demoted_chef']:
+        return jsonify({'error': 'Unauthorized'}), 403
+
+    order = Order.query.get(order_id)
+    if not order:
+        return jsonify({'error': 'Order not found'}), 404
+        
+    if order.status != 'ASSIGNED':
+        return jsonify({'error': 'Order must be ASSIGNED to a driver before marking ready.'}), 400
+        
+    order.status = 'READY'
+    db.session.commit()
+    return jsonify({'message': f'Order #{order.id} marked as READY for pickup.'})
 
 @staff_bp.route('/toggle_availability/<int:dish_id>', methods=['POST'])
 @jwt_required()
@@ -135,7 +158,7 @@ def add_dish():
     # new Auto-add to Knowledge Base
     # This lets the AI Chatbot know about the new dish immediately
     kb_entry = KnowledgeBase(
-        keywords=f"{new_dish.name}, {new_dish.ingredients}",
+        keywords=f"{new_dish.name}, {new_dish.ingredients}, menu, dish",
         answer=f"Our {new_dish.name} is a delicious dish made with {new_dish.ingredients}. {new_dish.description} It costs ${new_dish.price}."
     )
     db.session.add(kb_entry)

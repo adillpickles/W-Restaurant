@@ -64,7 +64,7 @@ def place_order():
     # 5. Calculate Cart Total
     subtotal = sum(d.price for d in dishes)
 
-    # 2. VIP Discount (5%) [cite: 983]
+    # 2. VIP Discount (5%)
     total_price = subtotal
     if user.role == 'vip':
         total_price = subtotal * 0.95
@@ -143,7 +143,7 @@ def place_order():
     # don't let customer become VIP if they have outstanding complaints
     user_complaints = Complaint.query.filter_by(target_id=user.id, status="OPEN" or "DISPUTED").all()
     outstanding_complaints_count = len(user_complaints)
-    print(user_complaints)
+    
     if outstanding_complaints_count > 0:
         vip_message = 'Unfortunately, you can\'t be VIP since you have outstanding complaints.'
 
@@ -210,6 +210,7 @@ def get_warnings():
 def get_history():
     """
     Get the order history for the current user.
+    ✅ UPDATED: Returns delivery_person_id and chef_id for Feedback logic.
     """
     user = _get_current_user()
     if not user:
@@ -223,7 +224,8 @@ def get_history():
         'total': o.total_amount + (0 if o.is_free_delivery else (o.winning_bid_amount or 0)),
         'status': o.status,
         'date': o.created_at.strftime('%Y-%m-%d'),
-        'items': [{'id': i.id, 'name': i.name} for i in o.items]
+        'delivery_person_id': o.delivery_person_id, # ✅ Needed for strict feedback
+        'items': [{'id': i.id, 'name': i.name, 'chef_id': i.chef_id} for i in o.items] # ✅ Needed for strict feedback
     } for o in orders])
 
 @order_bp.route('/rate_dish', methods=['POST'])

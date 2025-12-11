@@ -3,255 +3,149 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api';
 
 const FileFeedback = () => {
-  const [feedbackType, setFeedbackType] = useState('complaint'); // 'complaint' or 'compliment'
-  const [users, setUsers] = useState([]);
-  const [formData, setFormData] = useState({
-    target_id: '',
-    description: ''
-  });
+  const [feedbackType, setFeedbackType] = useState('complaint');
+  const [orders, setOrders] = useState([]);
+  const [selectedOrder, setSelectedOrder] = useState('');
+  const [targets, setTargets] = useState([]);
+  const [formData, setFormData] = useState({ target_id: '', description: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
 
   useEffect(() => {
-    fetchUsers();
+    fetchHistory();
   }, []);
 
-  // ✅ REPLACED: Use new endpoint for customers/vip
-  const fetchUsers = async () => {
+  const fetchHistory = async () => {
     try {
-      if (user.role === 'customer' || user.role === 'vip') {
-        // Customers use the new /feedback/available_staff endpoint
-        const res = await api.get('/feedback/available_staff');
-        setUsers(res.data);
-      } else if (user.role === 'chef' || user.role === 'delivery') {
-        // Staff use /manager/customers endpoint (this already works)
-        const res = await api.get('/manager/customers');
-        setUsers(res.data);
-      }
+        // We only allow feedback on DELIVERED orders
+        const res = await api.get('/orders/history');
+        // Filter only delivered orders
+        const delivered = res.data.filter(o => o.status === 'DELIVERED');
+        setOrders(delivered);
     } catch (err) {
-      console.error('Failed to fetch users:', err);
-      setError('Failed to load users. Please try again.');
+        console.error("Failed to load history");
     }
   };
+
+  // When order changes, populate target options
+  useEffect(() => {
+    if (!selectedOrder) {
+        setTargets([]);
+        setFormData(prev => ({ ...prev, target_id: '' }));
+        return;
+    }
+    
+    const order = orders.find(o => o.id === parseInt(selectedOrder));
+    if (order) {
+        const options = [];
+        
+        // Add Driver
+        if (order.delivery_person_id) {
+            // Note: In a real app we'd fetch the name, but here we might need a separate call
+            // or just generic "Driver for Order #X". Ideally the backend history endpoint returns name.
+            // But checking order_routes.py, it returns ID.
+            // For Demo smoothness, we can fetch /available_staff and filter by ID.
+            options.push({ id: order.delivery_person_id, role: 'Driver', label: `Driver (ID: ${order.delivery_person_id})` });
+        }
+
+        // Add Chefs from Items
+        order.items.forEach(item => {
+            if (item.chef_id) {
+                // Avoid duplicates
+                if (!options.find(o => o.id === item.chef_id)) {
+                    options.push({ id: item.chef_id, role: 'Chef', label: `Chef (Made: ${item.name})` });
+                }
+            }
+        });
+        
+        setTargets(options);
+    }
+  }, [selectedOrder, orders]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
-
-    if (!formData.target_id) {
-      setError('Please select a user');
-      setLoading(false);
-      return;
-    }
-
-    if (formData.description.trim().length < 10) {
-      setError('Description must be at least 10 characters');
-      setLoading(false);
-      return;
-    }
-
     try {
-      const endpoint = feedbackType === 'complaint' 
-        ? '/feedback/file_complaint' 
-        : '/feedback/file_compliment';
-      
-      const res = await api.post(endpoint, formData);
-      
-      const successMessage = feedbackType === 'complaint'
-        ? res.data.message + (res.data.weight === 2 ? '\n\n⭐ As a VIP member, your complaint carries 2x weight!' : '')
-        : res.data.message + (res.data.weight === 2 ? '\n\n⭐ As a VIP member, your compliment has 2x impact!' : '');
-      
-      alert(successMessage);
-      
-      // Navigate based on role
-      if (user.role === 'customer' || user.role === 'vip') {
-        navigate('/customer/feedback');
-      } else {
-        navigate(`/${user.role}/feedback`);
-      }
+        const endpoint = feedbackType === 'complaint' ? '/feedback/file_complaint' : '/feedback/file_compliment';
+        const res = await api.post(endpoint, formData);
+        alert(res.data.message);
+        if (user.role === 'customer' || user.role === 'vip') {
+            navigate('/customer/feedback');
+        } else {
+            navigate(`/${user.role}/feedback`);
+        }
     } catch (err) {
-      setError(err.response?.data?.error || `Failed to file ${feedbackType}`);
+        alert(err.response?.data?.error);
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
-
-  const getRoleName = () => {
-    if (user.role === 'customer' || user.role === 'vip') return 'staff member';
-    return 'customer';
   };
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800">Share Feedback</h1>
-        <p className="text-gray-600 mt-2">
-          Let us know about your experience with our {getRoleName()}s
-        </p>
-        {user.role === 'vip' && (
-          <div className="mt-3 bg-yellow-50 border border-yellow-200 text-yellow-800 p-3 rounded-lg text-sm">
-            ⭐ <strong>VIP Benefit:</strong> Your feedback carries 2x weight
-          </div>
-        )}
-      </div>
-
-      {/* Feedback Type Toggle */}
-      <div className="mb-6 flex gap-2">
-        <button
-          onClick={() => setFeedbackType('complaint')}
-          className={`flex-1 py-3 px-6 rounded-lg font-bold transition ${
-            feedbackType === 'complaint'
-              ? 'bg-red-600 text-white shadow-lg'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-          }`}
-        >
-          📋 File Complaint
-        </button>
-        <button
-          onClick={() => setFeedbackType('compliment')}
-          className={`flex-1 py-3 px-6 rounded-lg font-bold transition ${
-            feedbackType === 'compliment'
-              ? 'bg-green-600 text-white shadow-lg'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-          }`}
-        >
-          ⭐ Give Compliment
-        </button>
-      </div>
-
-      {error && (
-        <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded">
-          {error}
+    <div className="p-8 max-w-2xl mx-auto bg-white rounded-xl shadow-lg mt-8 border border-gray-100">
+        <h1 className="text-2xl font-bold mb-4 text-gray-800">Submit Feedback</h1>
+        
+        <div className="flex gap-2 mb-6">
+            <button onClick={() => setFeedbackType('complaint')} className={`flex-1 py-2 rounded font-bold ${feedbackType === 'complaint' ? 'bg-red-600 text-white' : 'bg-gray-100'}`}>Complaint</button>
+            <button onClick={() => setFeedbackType('compliment')} className={`flex-1 py-2 rounded font-bold ${feedbackType === 'compliment' ? 'bg-green-600 text-white' : 'bg-gray-100'}`}>Compliment</button>
         </div>
-      )}
 
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-lg border border-gray-200 space-y-6">
-        {/* Select User */}
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-2">
-            {feedbackType === 'complaint' ? 'Who is your complaint about?' : 'Who would you like to compliment?'} *
-          </label>
-          {/* Defensive select dropdown */}
-          <select
-            required
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-            value={formData.target_id}
-            onChange={(e) => setFormData({...formData, target_id: e.target.value})}
-          >
-            <option value="">-- Select {user.role === 'customer' || user.role === 'vip' ? 'Employee' : 'Customer'} --</option>
+        <form onSubmit={handleSubmit} className="space-y-4">
             
-            {user.role === 'customer' || user.role === 'vip' ? (
-              <>
-                <optgroup label="Chefs">
-                  {users.filter(u => u.role === 'chef' || u.role === 'demoted_chef').map(emp => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.username} {emp.rating ? `(Rating: ${emp.rating.toFixed(1)}⭐)` : ''}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Delivery Personnel">
-                  {users.filter(u => u.role === 'delivery' || u.role === 'demoted_delivery').map(emp => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.username} {emp.rating ? `(Rating: ${emp.rating.toFixed(1)}⭐)` : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              </>
-            ) : (
-              <optgroup label="Customers">
-                {users.map(customer => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.username} {customer.role === 'vip' ? '⭐ VIP' : ''}
-                  </option>
-                ))}
-              </optgroup>
+            {/* Step 1: Select Order */}
+            <div>
+                <label className="block font-bold text-sm text-gray-700 mb-1">Select Delivered Order</label>
+                <select 
+                    className="w-full border p-3 rounded"
+                    value={selectedOrder}
+                    onChange={e => setSelectedOrder(e.target.value)}
+                    required
+                >
+                    <option value="">-- Choose Order --</option>
+                    {orders.map(o => (
+                        <option key={o.id} value={o.id}>Order #{o.id} ({o.date}) - ${o.total.toFixed(2)}</option>
+                    ))}
+                </select>
+            </div>
+
+            {/* Step 2: Select Person */}
+            {selectedOrder && (
+                <div>
+                    <label className="block font-bold text-sm text-gray-700 mb-1">Select Staff Member</label>
+                    <select 
+                        className="w-full border p-3 rounded"
+                        value={formData.target_id}
+                        onChange={e => setFormData({...formData, target_id: e.target.value})}
+                        required
+                    >
+                        <option value="">-- Select Person --</option>
+                        {targets.map(t => (
+                            <option key={t.id} value={t.id}>{t.label}</option>
+                        ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">You can only select staff involved in this specific order.</p>
+                </div>
             )}
-          </select>
-        </div>
 
-        {/* Description */}
-        <div>
-          <label className="block text-sm font-bold text-gray-700 mb-2">
-            {feedbackType === 'complaint' ? 'Describe the issue' : 'What did they do well?'} *
-          </label>
-          <textarea
-            required
-            rows="6"
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-            placeholder={
-              feedbackType === 'complaint'
-                ? "Please provide details about what happened... (minimum 10 characters)"
-                : "Share what you appreciated... (minimum 10 characters)"
-            }
-            value={formData.description}
-            onChange={(e) => setFormData({...formData, description: e.target.value})}
-          />
-          <p className="text-sm text-gray-500 mt-1">
-            {formData.description.length} characters
-          </p>
-        </div>
+            <div>
+                <label className="block font-bold text-sm text-gray-700 mb-1">Details</label>
+                <textarea 
+                    className="w-full border p-3 rounded"
+                    rows="4"
+                    placeholder="What happened? (Min 10 chars)"
+                    value={formData.description}
+                    onChange={e => setFormData({...formData, description: e.target.value})}
+                    required
+                />
+            </div>
 
-        {/* Submit Buttons */}
-        <div className="flex gap-3 justify-end pt-4 border-t">
-          <button
-            type="button"
-            onClick={() => {
-              if (user.role === 'customer' || user.role === 'vip') {
-                navigate('/customer');
-              } else {
-                navigate(`/${user.role}`);
-              }
-            }}
-            className="px-6 py-3 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 transition"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className={`px-6 py-3 rounded-lg font-bold transition disabled:opacity-50 ${
-              feedbackType === 'complaint'
-                ? 'bg-red-600 text-white hover:bg-red-700'
-                : 'bg-green-600 text-white hover:bg-green-700'
-            }`}
-          >
-            {loading ? 'Submitting...' : feedbackType === 'complaint' ? 'File Complaint' : 'Send Compliment'}
-          </button>
-        </div>
-      </form>
-
-      {/* Information Box */}
-      <div className={`mt-6 border p-4 rounded-lg text-sm ${
-        feedbackType === 'complaint'
-          ? 'bg-blue-50 border-blue-200 text-blue-800'
-          : 'bg-green-50 border-green-200 text-green-800'
-      }`}>
-        <p className="font-bold mb-2">
-          {feedbackType === 'complaint' ? '📋 What happens next?' : '⭐ What happens next?'}
-        </p>
-        <ul className="list-disc list-inside space-y-1">
-          {feedbackType === 'complaint' ? (
-            <>
-              <li>A manager will review your complaint</li>
-              <li>The employee may dispute the complaint</li>
-              <li>Manager will make a final decision (Uphold or Dismiss)</li>
-              <li>If upheld, the employee receives a warning</li>
-              <li>You'll be notified of the outcome</li>
-            </>
-          ) : (
-            <>
-              <li>A manager will review your compliment</li>
-              <li>If approved, the person's rating increases</li>
-              <li>VIP compliments have 2x impact on ratings</li>
-              <li>Helps recognize excellent service</li>
-              <li>Both parties are notified</li>
-            </>
-          )}
-        </ul>
-      </div>
+            <button disabled={loading} className={`w-full py-3 rounded text-white font-bold ${feedbackType==='complaint'?'bg-red-600':'bg-green-600'}`}>
+                {loading ? 'Submitting...' : 'Submit Feedback'}
+            </button>
+        </form>
     </div>
   );
 };

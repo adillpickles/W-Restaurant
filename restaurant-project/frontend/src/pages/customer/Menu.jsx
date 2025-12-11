@@ -22,6 +22,7 @@ const Menu = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [loading, setLoading] = useState(true);
   const [selectedChef, setSelectedChef] = useState(null); // For Modal
+  const [showConfirmModal, setShowConfirmModal] = useState(false); // ✅ NEW: Confirm Modal
   
   // ✅ FIX: Make cart user-specific
   // FIX: Handle Visitor cart (user is null) 
@@ -76,7 +77,14 @@ const Menu = () => {
     }
   };
 
-  const placeOrder = async () => {
+  // Triggered by button, opens modal
+  const handleCheckoutClick = () => {
+    setShowConfirmModal(true);
+  };
+
+  // Actual API call
+  const confirmAndPlaceOrder = async () => {
+    setShowConfirmModal(false); // Close modal
     try {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
       alert(`Success! Order #${res.data.order_id} placed. ${res.data.vip_message}`);
@@ -267,10 +275,10 @@ const Menu = () => {
                 ) : (
                   <>
                     <button 
-                      onClick={placeOrder}
+                      onClick={handleCheckoutClick}
                       className={`w-full py-3 rounded-lg font-bold text-white transition shadow-lg ${user.wallet < total ? 'bg-red-500 hover:bg-red-600 animate-pulse' : 'bg-green-600 hover:bg-green-700'}`}
                     >
-                      {user.wallet < total ? `Place Order (⚠️ Risky: Insufficient Funds)` : 'Place Order'}
+                      {user.wallet < total ? `Checkout (⚠️ Risky: Insufficient Funds)` : 'Proceed to Checkout'}
                     </button>
                     <p className="text-xs text-center text-gray-500 mt-2">
                       Available Wallet Balance: ${user.wallet.toFixed(2)}
@@ -300,6 +308,34 @@ const Menu = () => {
             </p>
           </div>
         )}
+      </Modal>
+
+      {/* Confirm Order Modal */}
+      <Modal isOpen={showConfirmModal} onClose={() => setShowConfirmModal(false)} title="Confirm Your Order">
+        <div className="space-y-4">
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h4 className="font-bold text-gray-700 mb-2">Delivery Details</h4>
+                <p className="text-sm"><strong>Name:</strong> {user?.username}</p>
+                <p className="text-sm"><strong>Address:</strong> 123 Main St (Default)</p>
+            </div>
+            
+            <div className="border-t pt-2">
+                <div className="flex justify-between font-bold text-lg">
+                    <span>Total:</span>
+                    <span>${total.toFixed(2)}</span>
+                </div>
+                {user?.wallet < total && (
+                    <p className="text-red-500 text-xs mt-1">⚠️ Warning: Insufficient funds. This action will flag your account.</p>
+                )}
+            </div>
+
+            <button 
+                onClick={confirmAndPlaceOrder}
+                className="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 shadow-lg"
+            >
+                ✅ Confirm & Place Order
+            </button>
+        </div>
       </Modal>
     </div>
   );
