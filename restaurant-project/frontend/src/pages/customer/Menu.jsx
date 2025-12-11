@@ -96,7 +96,7 @@ const Menu = () => {
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
       } else {
-        alert('Order failed.');
+        alert(`Order failed. ${err.response.data.error}`);
       }
     }
   };

@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.models import db, User, Order, Dish, Review, Complaint # Added Review
+from better_profanity import profanity
 
 order_bp = Blueprint('orders', __name__)
 
@@ -24,8 +25,8 @@ def place_order():
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    # FIX: Block Demoted Staff from acting as Customers
-    if user.role in ['demoted_chef', 'demoted_delivery']:
+    # FIX: Block Staff from acting as Customers
+    if user.role not in ['customer', 'vip']:
         return jsonify({'error': 'Your account is restricted. You cannot place orders.'}), 403
     
     data = request.json or {}
@@ -130,9 +131,13 @@ def place_order():
         if user.total_spent > 100:
             user.role = 'vip'
             vip_message = 'Congratulations! You became a VIP after spending over $100!'
+            user.warnings = 0 # reset warnings since new criteria apply
+            user.vip_orders_count = 0
         if user.orders_count >= 3:
             user.role = 'vip'
             vip_message = 'Congratulations! You became a VIP for ordering 3 times!'
+            user.warnings = 0 # reset warnings since new criteria apply
+            user.vip_orders_count = 0
 
     # 6. Create Order
     new_order = Order(
@@ -253,6 +258,8 @@ def rate_dish():
 
     # FIX: Save the Review object
     comment = data.get('comment', '').strip()
+    if profanity.contains_profanity(comment):
+        return jsonify({'error': 'Profanity detected! Please be nice!'}), 400
     
     new_review = Review(
         dish_id=dish_id,

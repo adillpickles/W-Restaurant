@@ -104,12 +104,17 @@ def get_employees():
     
     employees = User.query.filter(User.role.in_(['chef', 'delivery', 'demoted_chef', 'demoted_delivery'])).all()
     
+    # ✅ NEW: Include salary in response
     return jsonify([{
         'id': e.id,
         'username': e.username,
         'email': e.email,
         'role': e.role,
         'rating': round(e.avg_rating, 1),
+<<<<<<< HEAD
+=======
+        'salary': e.salary,  # ✅ NEW: Added salary
+>>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
         'warnings': e.warnings,
         'demotion_count': e.demotion_count,
         'is_blacklisted': e.is_blacklisted,
@@ -129,8 +134,6 @@ def get_customers():
     
     customers = User.query.filter(User.role.in_(['customer', 'vip'])).all()
     
-    # ✅ CHANGE: Removed 'warnings' field - not needed for filing feedback
-    # ✅ CHANGE: Removed 'avg_rating' field - customers don't have ratings
     return jsonify([{
         'id': c.id,
         'username': c.username,
@@ -195,10 +198,17 @@ def promote_employee(user_id):
 @manager_bp.route('/fire/<int:user_id>', methods=['POST'])
 @jwt_required()
 def fire_employee(user_id):
-    """Fire an employee (blacklist them)."""
+    """Fire an employee (blacklist them) with a reason."""
     user = _get_current_user()
     if user.role != 'manager':
         return jsonify({'error': 'Manager access required'}), 403
+    
+    data = request.json or {}
+    reason = data.get('reason', '').strip()
+    
+    # NEW: Require a reason
+    if not reason or len(reason) < 10:
+        return jsonify({'error': 'Firing reason required (minimum 10 characters)'}), 400
     
     employee = User.query.get(user_id)
     if not employee:
@@ -210,12 +220,18 @@ def fire_employee(user_id):
     employee.is_blacklisted = True
     employee.role = 'fired'
     
-    # ✅ FIX: Cleanup active bids/orders immediately
+    # NEW: Set salary to 0 when fired
+    employee.salary = 0.0
+    
+    # FIX: Cleanup active bids/orders immediately
     cleanup_banned_user_assets(user_id)
     
     db.session.commit()
     
-    return jsonify({'message': f'{employee.username} has been fired'}), 200
+    #  NEW: Return message with reason
+    return jsonify({
+        'message': f'{employee.username} has been fired. Reason: {reason}'
+    }), 200
 
 @manager_bp.route('/give_bonus/<int:employee_id>', methods=['POST'])
 @jwt_required()
@@ -237,7 +253,6 @@ def give_bonus(employee_id):
     high_rating = employee.avg_rating > 4.0
     
     # 2. Compliments (Count approved ones)
-    # Note: We rely on the relationship backref 'compliments_received'
     approved_compliments = [c for c in employee.compliments_received if c.status == 'APPROVED']
     good_reputation = len(approved_compliments) >= 3
     
@@ -247,6 +262,7 @@ def give_bonus(employee_id):
         return jsonify({'message': f'SUCCESS: Sent $100 bonus to {employee.username}.'})
     else:
         return jsonify({'error': f'Employee not eligible (Rating: {employee.avg_rating:.1f}, Approved Compliments: {len(approved_compliments)}). Needs > 4.0 Rating or 3+ Compliments.'}), 400
+
 # ==================== COMPLAINT MANAGEMENT ====================
 
 @manager_bp.route('/complaints', methods=['GET'])
@@ -308,7 +324,7 @@ def resolve_complaint():
         rating_decrease = 0.1 * complaint.weight
         target.avg_rating = max(0.0, target.avg_rating - rating_decrease)  # Don't go below 0
         
-        # ✅ FIXED: Check for consequences - include demoted roles
+        # FIXED: Check for consequences - include demoted roles
         if target.role in ['chef', 'delivery', 'demoted_chef', 'demoted_delivery']:
             # Employee warnings and rating checks
             should_demote = False
@@ -328,7 +344,7 @@ def resolve_complaint():
                     demotion_reason = 'low rating'
             
             if should_demote:
-                # ✅ FIXED: Check if already demoted OR demotion_count >= 1
+                # FIXED: Check if already demoted OR demotion_count >= 1
                 if target.role in ['demoted_chef', 'demoted_delivery'] or target.demotion_count >= 1:
                     # Second demotion = fire
                     target.is_blacklisted = True
@@ -431,7 +447,11 @@ def resolve_compliment(compliment_id):
         
         # Boost target's rating
         target = compliment.target
+<<<<<<< HEAD
         rating_boost = 0.1 * compliment.weight
+=======
+        rating_boost = 0.1 * compliment.weight  # VIP compliments boost more
+>>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
         target.avg_rating = min(5.0, target.avg_rating + rating_boost)
         
         # ✅ FIX: Auto-Promote if rating recovers
@@ -447,7 +467,11 @@ def resolve_compliment(compliment_id):
 
         db.session.commit()
         return jsonify({
+<<<<<<< HEAD
             'message': f'Compliment approved! {target.username}\'s rating boosted.{msg_suffix}',
+=======
+            'message': f'Compliment approved! {target.username}\'s rating increased by +{rating_boost:.1f}',
+>>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
             'new_rating': round(target.avg_rating, 1)
         }), 200
     else:

@@ -30,7 +30,7 @@ const KnowledgeBase = () => {
       fetchKB();
       alert('Entry added to AI Knowledge Base');
     } catch (err) {
-      alert('Failed to add entry');
+      alert(`Failed to add entry. ${err.response.data.error}`);
     } finally {
       setLoading(false);
     }
@@ -42,7 +42,7 @@ const KnowledgeBase = () => {
       await api.delete(`/staff/kb/${id}`);
       fetchKB();
     } catch (err) {
-      alert('Failed to delete entry');
+      alert(`Failed to delete entry. ${err.response.data.error}`);
     }
   };
 
