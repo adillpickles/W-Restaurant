@@ -110,11 +110,7 @@ def get_employees():
         'username': e.username,
         'email': e.email,
         'role': e.role,
-        'rating': round(e.avg_rating, 1),
-<<<<<<< HEAD
-=======
-        'salary': e.salary,  # ✅ NEW: Added salary
->>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
+        'rating': round(e.avg_rating, 1),  # FIXED: Use avg_rating
         'warnings': e.warnings,
         'demotion_count': e.demotion_count,
         'is_blacklisted': e.is_blacklisted,
@@ -447,32 +443,13 @@ def resolve_compliment(compliment_id):
         
         # Boost target's rating
         target = compliment.target
-<<<<<<< HEAD
-        rating_boost = 0.1 * compliment.weight
-=======
         rating_boost = 0.1 * compliment.weight  # VIP compliments boost more
->>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
-        target.avg_rating = min(5.0, target.avg_rating + rating_boost)
+        target.avg_rating = min(5.0, target.avg_rating + rating_boost)  # FIXED: Use avg_rating
         
-        # ✅ FIX: Auto-Promote if rating recovers
-        msg_suffix = ""
-        if target.avg_rating >= 4.0:
-            if target.role == 'demoted_chef':
-                target.role = 'chef'
-                target.demotion_count = 0 # Reset demotion count on redemption? Or just role? Let's just role.
-                msg_suffix = " (Auto-Promoted back to Chef!)"
-            elif target.role == 'demoted_delivery':
-                target.role = 'delivery'
-                msg_suffix = " (Auto-Promoted back to Delivery!)"
-
         db.session.commit()
         return jsonify({
-<<<<<<< HEAD
-            'message': f'Compliment approved! {target.username}\'s rating boosted.{msg_suffix}',
-=======
             'message': f'Compliment approved! {target.username}\'s rating increased by +{rating_boost:.1f}',
->>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
-            'new_rating': round(target.avg_rating, 1)
+            'new_rating': round(target.avg_rating, 1)  # FIXED: Use avg_rating
         }), 200
     else:
         compliment.status = 'REJECTED'
