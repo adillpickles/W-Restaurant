@@ -5,10 +5,9 @@ const ManagerHome = () => {
   const [employees, setEmployees] = useState([]);
   const [complaints, setComplaints] = useState([]);
   const [compliments, setCompliments] = useState([]);
-  const [pendingBids, setPendingBids] = useState([]); // ✅ NEW
-  const [pendingUsers, setPendingUsers] = useState([]); // New 
+  const [pendingBids, setPendingBids] = useState([]);
+  const [pendingUsers, setPendingUsers] = useState([]);
   const [activeTab, setActiveTab] = useState('overview');
-  // New Employee State
   const [newEmployee, setNewEmployee] = useState({ username: '', email: '', password: '', role: 'chef', salary: '' });
 
   useEffect(() => {
@@ -35,19 +34,18 @@ const ManagerHome = () => {
 
   const fetchData = async () => {
     try {
-      // ✅ CHANGED: Added pending_users to the fetch
       const [empRes, compRes, compliRes, bidsRes, pendingRes] = await Promise.all([
         api.get('/manager/employees'),
         api.get('/manager/complaints'),
         api.get('/manager/compliments'),
         api.get('/manager/pending_assignments'),
-        api.get('/manager/pending_users') // ✅ NEW
+        api.get('/manager/pending_users')
       ]);
       setEmployees(empRes.data);
       setComplaints(compRes.data);
       setCompliments(compliRes.data);
       setPendingBids(bidsRes.data);
-      setPendingUsers(pendingRes.data); // ✅ NEW
+      setPendingUsers(pendingRes.data);
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
@@ -86,10 +84,8 @@ const ManagerHome = () => {
     }
   };
 
-  // ✅ NEW: Handle driver assignment
   const handleAssignDriver = async (orderId, bidId, lowestAmount, bidAmount) => {
     try {
-      // If not the lowest bid, require memo
       if (bidAmount > lowestAmount) {
         const memo = prompt('This is not the lowest bid. Please provide justification:');
         if (!memo || memo.trim().length < 10) {
@@ -117,6 +113,32 @@ const ManagerHome = () => {
     }
   };
 
+  // ✅ NEW: Fire employee with reason
+  const handleFireEmployee = async (employeeId, employeeName) => {
+    const reason = prompt(`Why are you firing ${employeeName}? Please provide a detailed reason (minimum 10 characters):`);
+    
+    if (!reason) {
+      return; // User cancelled
+    }
+    
+    if (reason.trim().length < 10) {
+      alert('Firing reason must be at least 10 characters long.');
+      return;
+    }
+    
+    if (!window.confirm(`Are you absolutely sure you want to FIRE ${employeeName}?\n\nReason: ${reason}\n\nThis action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const res = await api.post(`/manager/fire/${employeeId}`, { reason });
+      alert(res.data.message);
+      fetchData();
+    } catch (err) {
+      alert('Failed to fire employee: ' + (err.response?.data?.error || 'Unknown error'));
+    }
+  };
+
   const formatDate = (isoString) => {
     const date = new Date(isoString);
     return date.toLocaleDateString('en-US', {
@@ -130,7 +152,7 @@ const ManagerHome = () => {
     <div className="p-8 max-w-6xl mx-auto">
       <h1 className="text-3xl font-bold mb-8 text-gray-800">Manager Dashboard</h1>
 
-      {/* Tabs - ✅ ADDED DELIVERIES TAB */}
+      {/* Tabs */}
       <div className="flex gap-2 mb-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('overview')}
@@ -172,7 +194,6 @@ const ManagerHome = () => {
         >
           ⭐ Compliments ({compliments.filter(c => c.status === 'PENDING').length})
         </button>
-        {/* ✅ NEW: Deliveries Tab */}
         <button
           onClick={() => setActiveTab('deliveries')}
           className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
@@ -278,7 +299,7 @@ const ManagerHome = () => {
               {employees.map(emp => (
                 <div key={emp.id} className="bg-white p-6 rounded-xl shadow border border-gray-200">
                   <div className="flex justify-between items-start">
-                    <div>
+                    <div className="flex-1">
                       <h3 className="text-xl font-bold text-gray-800">
                         {emp.username}
                         <span className={`ml-3 text-sm px-3 py-1 rounded-full ${
@@ -294,11 +315,24 @@ const ManagerHome = () => {
                       </h3>
                       <p className="text-gray-600 text-sm mt-1">{emp.email}</p>
                       <div className="flex gap-4 mt-2 text-sm">
+                        {/*  NEW: Show Salary */}
+                        <span className="text-gray-600">
+                          💰 Salary: <strong className="text-green-600">${emp.salary?.toLocaleString() || '0'}</strong>
+                        </span>
                         <span className="text-gray-600">Rating: <strong>{emp.rating}⭐</strong></span>
                         <span className="text-gray-600">Warnings: <strong className="text-red-600">{emp.warnings}</strong></span>
                         <span className="text-gray-600">Demotions: <strong>{emp.demotion_count}</strong></span>
                       </div>
                     </div>
+                    
+                    {/*  NEW: Fire Button */}
+                    <button
+                      onClick={() => handleFireEmployee(emp.id, emp.username)}
+                      className="ml-4 bg-red-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-700 transition shadow-md"
+                      title="Fire this employee"
+                    >
+                      🔥 Fire
+                    </button>
                   </div>
                 </div>
               ))}
@@ -307,7 +341,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* Complaints Tab - UNCHANGED */}
+      {/* Complaints Tab */}
       {activeTab === 'complaints' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Complaint Management</h2>
@@ -400,7 +434,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* Compliments Tab - UNCHANGED */}
+      {/* Compliments Tab */}
       {activeTab === 'compliments' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Compliment Management</h2>
@@ -481,7 +515,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* ✅ NEW: Deliveries Tab */}
+      {/* Deliveries Tab */}
       {activeTab === 'deliveries' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">Delivery Bid Approval</h2>
@@ -548,7 +582,7 @@ const ManagerHome = () => {
         </div>
       )}
 
-      {/* ✅ NEW: Approvals Tab */}
+      {/* Approvals Tab */}
       {activeTab === 'approvals' && (
         <div>
           <h2 className="text-2xl font-bold mb-6 text-gray-800">New User Approvals</h2>
