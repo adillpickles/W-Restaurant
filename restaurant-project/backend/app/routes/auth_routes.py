@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from app.models import db, User
 from flask_jwt_extended import create_access_token
 import re
+from better_profanity import profanity
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -24,6 +25,9 @@ def validate_password(password):
 @auth_bp.route('/register', methods=['POST'])
 def register():
     data = request.json
+
+    if profanity.contains_profanity(data['username']):
+        return jsonify({'error': "Oops! Don't put bad words in your username!"}), 400
     
     # 1. Validate email format
     if not validate_email(data.get('email', '')):

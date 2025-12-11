@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from app.models import db, User, Dish, KnowledgeBase
 from app.ai_services import generate_menu_description
+from better_profanity import profanity
 
 staff_bp = Blueprint('staff', __name__)
 
@@ -41,6 +42,11 @@ def add_dish():
         
     data = request.json
     current_user_id = int(get_jwt_identity())
+
+    if (profanity.contains_profanity(data['name']) or
+            profanity.contains_profanity(data['ingredients']) or
+            profanity.contains_profanity(data['description'])):
+        return jsonify({'error': 'Profanity detected! Please be nice!'}), 403
     
     new_dish = Dish(
         name=data['name'],
