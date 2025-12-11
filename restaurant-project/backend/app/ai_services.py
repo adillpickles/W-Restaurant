@@ -71,3 +71,28 @@ def generate_menu_description(ingredients):
         desc += part['message']['content']
 
     return desc
+
+def summarize_reviews(review_texts):
+    """
+    Input: List of strings (reviews).
+    Output: Bulleted Pros & Cons list.
+    """
+    if not review_texts:
+        return "No reviews available to summarize."
+        
+    # Combine reviews into one block of text (limit to last 10 to save tokens/time)
+    combined_text = "\n".join(review_texts[-10:])
+    
+    messages = [
+        {"role": "system", "content": "You are a helpful culinary assistant. Read the following customer reviews for a dish and provide a brief summary in two sections: 'Pros' and 'Cons'. Keep it short and punchy."},
+        {"role": "user", "content": f"Here are the reviews:\n{combined_text}"}
+    ]
+
+    summary = ""
+    try:
+        for part in client.chat('gpt-oss:120b', messages=messages, stream=True):
+            summary += part['message']['content']
+    except Exception as e:
+        return "AI Summary unavailable right now."
+        
+    return summary

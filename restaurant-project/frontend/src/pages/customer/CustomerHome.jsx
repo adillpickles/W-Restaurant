@@ -7,21 +7,34 @@ const CustomerHome = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [history, setHistory] = useState([]);
 
-  const handleRate = async (dishId, dishName) => {
+const handleRate = async (dishId, dishName) => {
     const rating = prompt(`Rate ${dishName} (1-5 stars):`);
     if (!rating) return;
     
+    // FIX: Ensure it is a whole number
+    if (rating.includes('.') || rating.includes(',')) {
+      alert("Please enter a whole number (no decimals).");
+      return;
+    }
+
     const score = parseInt(rating);
     if (isNaN(score) || score < 1 || score > 5) {
       alert("Please enter a number between 1 and 5");
       return;
     }
 
+    // NEW: Ask for a text review
+    const comment = prompt("Write a brief review (optional):");
+
     try {
-      await api.post('/orders/rate_dish', { dish_id: dishId, rating: score });
-      alert("Rating submitted!");
+      await api.post('/orders/rate_dish', { 
+        dish_id: dishId, 
+        rating: score,
+        comment: comment // Send comment to backend
+      });
+      alert("Rating and review submitted!");
     } catch (err) {
-      alert("Failed to submit rating");
+      alert("Failed to submit rating: " + (err.response?.data?.error || "Unknown error"));
     }
   };
   

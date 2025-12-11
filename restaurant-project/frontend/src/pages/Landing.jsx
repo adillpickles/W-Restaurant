@@ -1,8 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AIChatWidget from '../components/AIChatWidget';
 
 const Landing = () => {
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
+
+  // Helper to get the correct dashboard link
+  const getDashboardLink = () => {
+    if (!user) return '/login';
+    if (user.role === 'vip') return '/customer';
+    if (user.role === 'demoted_chef') return '/chef';
+    if (user.role === 'demoted_delivery') return '/delivery';
+    return `/${user.role}`;
+  };
+
   return (
     <div className="min-h-screen bg-restaurant-bg bg-cover bg-fixed flex flex-col items-center justify-center relative">
       {/* Dark Overlay for readability */}
@@ -24,18 +35,30 @@ const Landing = () => {
           >
             Browse Menu
           </Link>
-          <Link 
-            to="/login"
-            className="bg-primary-red hover:bg-red-700 text-white px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg"
-          >
-            Log In
-          </Link>
-          <Link 
-            to="/register" 
-            className="bg-glass-white hover:bg-white text-gray-900 px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg backdrop-blur-sm"
-          >
-            Register Now
-          </Link>
+
+          {!user ? (
+            <>
+              <Link 
+                to="/login"
+                className="bg-primary-red hover:bg-red-700 text-white px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg"
+              >
+                Log In
+              </Link>
+              <Link 
+                to="/register" 
+                className="bg-glass-white hover:bg-white text-gray-900 px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg backdrop-blur-sm"
+              >
+                Register Now
+              </Link>
+            </>
+          ) : (
+            <Link 
+              to={getDashboardLink()}
+              className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-full font-bold transition transform hover:scale-105 shadow-lg"
+            >
+              Go to Dashboard
+            </Link>
+          )}
         </div>
       </div>
 

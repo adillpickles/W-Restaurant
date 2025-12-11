@@ -167,3 +167,17 @@ class KnowledgeBase(db.Model):
     keywords = db.Column(db.String(200), nullable=False) # Stored as "vegan, food, green"
     answer = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Review(db.Model):
+    __tablename__ = 'reviews'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    dish_id = db.Column(db.Integer, db.ForeignKey('dishes.id'), nullable=False)
+    customer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.Text) # The text we will summarize
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    dish = db.relationship('Dish', backref=db.backref('reviews', lazy='dynamic'))
+    customer = db.relationship('User', backref='posted_reviews')

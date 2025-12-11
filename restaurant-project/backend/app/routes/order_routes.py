@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from app.models import db, User, Order, Dish
+from app.models import db, User, Order, Dish, Review # Added Review
 
 order_bp = Blueprint('orders', __name__)
 
@@ -139,12 +139,12 @@ def get_history():
     if not user:
         return jsonify({'error': 'User not found'}), 404
 
-    # Fetch order history [cite: 986]
+    # Fetch order history
     orders = Order.query.filter_by(customer_id=user.id).order_by(Order.created_at.desc()).all()
     return jsonify([{
         'id': o.id,
-        # FIX: Show total price including delivery fee (if assigned)
-        'total': o.total_amount + (o.winning_bid_amount or 0),
+        # FIX: Only add delivery fee if it wasn't free
+        'total': o.total_amount + (0 if o.is_free_delivery else (o.winning_bid_amount or 0)),
         'status': o.status,
         'date': o.created_at.strftime('%Y-%m-%d'),
         'items': [{'id': i.id, 'name': i.name} for i in o.items]
@@ -162,6 +162,10 @@ def rate_dish():
 
     if not dish_id or not rating:
         return jsonify({'error': 'Dish ID and Rating required'}), 400
+    
+    # FIX: Block decimal ratings
+    if not isinstance(rating, int):
+        return jsonify({'error': 'Rating must be a whole number (integer).'}), 400
     
     if not (1 <= rating <= 5):
         return jsonify({'error': 'Rating must be between 1 and 5'}), 400
@@ -190,6 +194,17 @@ def rate_dish():
         
     if not has_valid_order:
         return jsonify({'error': 'You can only rate dishes from delivered orders.'}), 400
+
+    # FIX: Save the Review object
+    comment = data.get('comment', '').strip()
+    
+    new_review = Review(
+        dish_id=dish_id,
+        customer_id=int(get_jwt_identity()),
+        rating=rating,
+        comment=comment
+    )
+    db.session.add(new_review)
 
     # Update Average Rating
     dish.rating_sum = (dish.rating_sum or 0) + rating

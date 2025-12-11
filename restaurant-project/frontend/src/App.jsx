@@ -54,7 +54,7 @@ function App() {
           <Route path="/staff/kb" element={<ProtectedRoute roles={['chef', 'delivery', 'manager', 'demoted_chef', 'demoted_delivery']}><KnowledgeBase /></ProtectedRoute>} />
 
           {/* Forum - All Roles */}
-          <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery']}><Forum /></ProtectedRoute>} />
+          <Route path="/forum" element={<ProtectedRoute roles={['customer', 'vip', 'manager', 'chef', 'delivery', 'demoted_chef', 'demoted_delivery']}><Forum /></ProtectedRoute>} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" />} />

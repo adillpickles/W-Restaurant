@@ -59,6 +59,21 @@ const Menu = () => {
     setCart(newCart);
   };
 
+  const handleAiSummary = async (dishId) => {
+    // Show a loading state
+    const originalText = document.getElementById(`summary-btn-${dishId}`).innerText;
+    document.getElementById(`summary-btn-${dishId}`).innerText = "🤖 Thinking...";
+    
+    try {
+      const res = await api.get(`/ai/dish_summary/${dishId}`);
+      alert(`✨ AI Summary for this dish:\n\n${res.data.summary}`);
+    } catch (err) {
+      alert("Failed to get summary.");
+    } finally {
+      document.getElementById(`summary-btn-${dishId}`).innerText = originalText;
+    }
+  };
+
   const placeOrder = async () => {
     try {
       const res = await api.post('/orders/place', { items: cart, address: '123 Main St' });
@@ -111,7 +126,17 @@ const Menu = () => {
                   <div className="p-4">
                     <div className="flex justify-between items-start">
                       <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
-                      <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
+                        {/* ✅ NEW: AI Summary Button */}
+                        <button 
+                          id={`summary-btn-${dish.id}`}
+                          onClick={() => handleAiSummary(dish.id)}
+                          className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded border border-purple-200 hover:bg-purple-200 transition"
+                        >
+                          ✨ AI Summary
+                        </button>
+                      </div>
                     </div>
                     <p className="text-gray-500 mt-2 text-sm">{dish.description}</p>
                     <button 

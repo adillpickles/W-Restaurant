@@ -1,5 +1,7 @@
 from flask import Blueprint, request, jsonify
 from app.ai_services import get_ai_chat_response
+from app.models import Dish, Review
+from app.ai_services import get_ai_chat_response, summarize_reviews # Updated import
 
 ai_bp = Blueprint('ai', __name__)
 
@@ -39,3 +41,22 @@ def rate_response():
         return jsonify({'message': 'Response flagged for Manager review.'})
         
     return jsonify({'message': 'Rating submitted.'})
+
+@ai_bp.route('/dish_summary/<int:dish_id>', methods=['GET'])
+def get_dish_summary(dish_id):
+    """
+    Fetches text reviews for a dish and returns an AI summary.
+    """
+    # Get reviews with actual text
+    reviews = Review.query.filter(Review.dish_id == dish_id, Review.comment != None, Review.comment != "").all()
+    
+    if not reviews:
+        return jsonify({'summary': 'No written reviews yet. Be the first to review!'})
+        
+    # Extract text
+    texts = [r.comment for r in reviews]
+    
+    # Generate Summary
+    summary = summarize_reviews(texts)
+    
+    return jsonify({'summary': summary})
