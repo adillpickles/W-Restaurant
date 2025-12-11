@@ -40,6 +40,11 @@ class User(db.Model):
     salary = db.Column(db.Float, default=0.0)
     demotion_count = db.Column(db.Integer, default=0) # Fired if hits 2
     avg_rating = db.Column(db.Float, default=5.0) # For Chefs/Drivers
+    rating_count = db.Column(db.Integer, default=0) # To calculate running average
+    
+    # Chef Profile Data
+    specialty = db.Column(db.String(100), default="General Cuisine")
+    bio = db.Column(db.Text, default="This chef has not written a bio yet.")
     
     # Relationships
     orders = db.relationship('Order', backref='customer', lazy='dynamic', foreign_keys='Order.customer_id')
@@ -95,6 +100,10 @@ class Order(db.Model):
     
     # Manager Override Memo 
     manager_memo = db.Column(db.String(200)) 
+
+    # Driver Rating for this specific order
+    driver_rating = db.Column(db.Float)
+    driver_feedback = db.Column(db.Text)
     
     # Items
     items = db.relationship('Dish', secondary=order_items, backref=db.backref('in_orders', lazy='dynamic'))
@@ -176,6 +185,7 @@ class Review(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     dish_id = db.Column(db.Integer, db.ForeignKey('dishes.id'), nullable=False)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id')) # ✅ Link to specific order
     customer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     rating = db.Column(db.Integer, nullable=False)
     comment = db.Column(db.Text) # The text we will summarize
@@ -190,4 +200,5 @@ class FlaggedAI(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     question = db.Column(db.Text)
     answer = db.Column(db.Text)
+    reason = db.Column(db.Text) # Why the customer flagged it
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

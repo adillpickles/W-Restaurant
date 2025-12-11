@@ -33,10 +33,12 @@ def rate_response():
     rating = data.get('rating')
     question = data.get('question')
     answer = data.get('answer')
+    reason = data.get('reason', 'No reason provided')
     
     if rating == 0:
         # Save to DB for Manager
-        flag = FlaggedAI(question=question, answer=answer)
+        reason = data.get('reason', 'No reason provided')
+        flag = FlaggedAI(question=question, answer=answer, reason=reason)
         db.session.add(flag)
         db.session.commit()
         print(f"URGENT MANAGER REVIEW: Outrageous AI Answer.\nQ: {question}\nA: {answer}")

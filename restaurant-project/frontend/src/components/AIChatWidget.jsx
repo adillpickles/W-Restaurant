@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import api from '../api';
+import Modal from './Modal';
 
 const AIChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [showFlagModal, setShowFlagModal] = useState(false);
+  const [flagReason, setFlagReason] = useState('');
+  const [pendingFlag, setPendingFlag] = useState(null); // Stores {q, a} to be flagged
   const [messages, setMessages] = useState([
     { role: 'llm', text: 'Hi! I am the W Restaurant AI. Ask me about our menu or hours!' }
   ]);
@@ -23,13 +27,35 @@ const AIChatWidget = () => {
     }
   };
 
-  // FIX: Allow user to rate the AI response (0 = Bad/Flag, 1 = Good)
   const handleRate = async (rating, question, answer) => {
+    if (rating === 1) {
+      // Likes go straight through
+      try {
+        await api.post('/ai/rate_response', { rating, question, answer });
+        // Visual feedback could be added here (e.g. change icon color)
+      } catch (err) { console.error("Rating failed"); }
+    } else {
+      // Dislikes open the modal
+      setPendingFlag({ question, answer });
+      setShowFlagModal(true);
+    }
+  };
+
+  const submitFlag = async () => {
+    if (!pendingFlag) return;
     try {
-      await api.post('/ai/rate_response', { rating, question, answer });
-      alert(rating === 0 ? "Response flagged for Manager review." : "Thanks for the feedback!");
+      await api.post('/ai/rate_response', { 
+        rating: 0, 
+        question: pendingFlag.question, 
+        answer: pendingFlag.answer,
+        reason: flagReason 
+      });
+      setShowFlagModal(false);
+      setFlagReason('');
+      setPendingFlag(null);
+      alert("Response flagged. Thank you for helping us improve.");
     } catch (err) {
-      console.error("Rating failed");
+      alert("Failed to submit flag.");
     }
   };
 
@@ -93,6 +119,25 @@ const AIChatWidget = () => {
           </div>
         </div>
       )}
+
+      <Modal isOpen={showFlagModal} onClose={() => setShowFlagModal(false)} title="🚩 Report Issue">
+        <p className="text-gray-600 mb-4 text-sm">
+          You are flagging this AI response as inappropriate or incorrect. Please tell the manager why:
+        </p>
+        <textarea
+          className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-red-500 outline-none mb-4"
+          rows="3"
+          placeholder="e.g. It suggested putting metal in the microwave..."
+          value={flagReason}
+          onChange={(e) => setFlagReason(e.target.value)}
+        />
+        <button 
+          onClick={submitFlag}
+          className="w-full bg-red-600 text-white py-2 rounded-lg font-bold hover:bg-red-700 transition"
+        >
+          Submit Report
+        </button>
+      </Modal>
     </div>
   );
 };

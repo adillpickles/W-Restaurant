@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import Modal from '../../components/Modal'; // Import the new modal
 
 
 // Image component with fallback for missing or error images
@@ -20,6 +21,7 @@ const Menu = () => {
   const [dishes, setDishes] = useState([]);
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [loading, setLoading] = useState(true);
+  const [selectedChef, setSelectedChef] = useState(null); // For Modal
   
   // ✅ FIX: Make cart user-specific
   // FIX: Handle Visitor cart (user is null) 
@@ -171,8 +173,13 @@ const Menu = () => {
                     <div className="flex justify-between items-start">
                       <div>
                         <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
-                        {/* ✅ NEW: Chef Name */}
-                        <p className="text-xs text-gray-500 italic mt-1">👨‍🍳 Chef {dish.chef_name}</p>
+                        {/* ✅ NEW: Clickable Chef Name */}
+                        <button 
+                          onClick={() => setSelectedChef({ name: dish.chef_name, rating: dish.chef_rating, specialty: dish.chef_specialty, bio: dish.chef_bio })}
+                          className="text-xs text-blue-600 italic mt-1 hover:underline text-left"
+                        >
+                          👨‍🍳 Chef {dish.chef_name} (See Profile)
+                        </button>
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
@@ -275,6 +282,25 @@ const Menu = () => {
           </div>
         </>
       )}
+
+      {/* Chef Profile Modal */}
+      <Modal isOpen={!!selectedChef} onClose={() => setSelectedChef(null)} title="👨‍🍳 Chef Profile">
+        {selectedChef && (
+          <div className="text-center">
+            <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center text-4xl shadow-inner">
+              👨‍🍳
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800">{selectedChef.name}</h2>
+            <p className="text-purple-600 font-bold text-sm uppercase tracking-wide mt-1">{selectedChef.specialty || 'Culinary Artist'}</p>
+            <div className="flex justify-center gap-1 my-3 text-yellow-400 text-xl">
+              {'⭐'.repeat(Math.round(selectedChef.rating || 5))}
+            </div>
+            <p className="text-gray-600 italic leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-100">
+              "{selectedChef.bio || 'No bio available.'}"
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

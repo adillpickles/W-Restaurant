@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
-from app.models import db, User, Dish, KnowledgeBase
+from app.models import db, User, Dish, KnowledgeBase, Order
 from app.ai_services import generate_menu_description
 from better_profanity import profanity
 
@@ -11,7 +11,7 @@ staff_bp = Blueprint('staff', __name__)
 @jwt_required()
 def get_my_menu():
     """
-    Chef views only their own dishes.
+    Chef views ALL their dishes (Active and Inactive) to manage availability.
     """
     claims = get_jwt()
     # ✅ FIXED: Allow demoted_chef to view menu
@@ -19,7 +19,8 @@ def get_my_menu():
         return jsonify({'error': 'Unauthorized'}), 403
 
     current_user_id = int(get_jwt_identity())
-    dishes = Dish.query.filter_by(chef_id=current_user_id, is_active=True).all()
+    # FETCH ALL (Remove is_active=True filter so they can re-enable items)
+    dishes = Dish.query.filter_by(chef_id=current_user_id).all()
 
     return jsonify([{
         'id': d.id,
@@ -27,9 +28,78 @@ def get_my_menu():
         'price': d.price,
         'rating': d.average_rating,
         'description': d.description,
-        'is_vip_only': d.is_vip_only or False  # ✅ ADDED THIS
+        'is_vip_only': d.is_vip_only or False,
+        'is_active': d.is_active  # ✅ Return status
     } for d in dishes])
 
+@staff_bp.route('/kitchen_orders', methods=['GET'])
+@jwt_required()
+def get_kitchen_orders():
+    """
+    🔥 NEW: Live Kitchen Queue.
+    Get active orders containing dishes made by this chef.
+    """
+    current_user_id = int(get_jwt_identity())
+    
+    # 1. Get this chef's dish IDs
+    my_dishes = Dish.query.filter_by(chef_id=current_user_id).all()
+    my_dish_ids = [d.id for d in my_dishes]
+    
+    # 2. Find active orders (Bidding, Assigned, On Route)
+    active_statuses = ['BIDDING', 'ASSIGNED', 'ON_ROUTE']
+    active_orders = Order.query.filter(Order.status.in_(active_statuses)).order_by(Order.created_at.asc()).all()
+    
+    kitchen_queue = []
+    
+    for order in active_orders:
+        # Check if this order contains any of my dishes
+        my_items_in_order = [item for item in order.items if item.id in my_dish_ids]
+        
+        if my_items_in_order:
+            kitchen_queue.append({
+                'order_id': order.id,
+                'status': order.status,
+                'created_at': order.created_at.strftime('%H:%M'),
+                'items': [item.name for item in my_items_in_order]
+            })
+            
+    return jsonify(kitchen_queue)
+
+@staff_bp.route('/toggle_availability/<int:dish_id>', methods=['POST'])
+@jwt_required()
+def toggle_availability(dish_id):
+    """
+    Toggle a dish between Active (On Menu) and Inactive (Sold Out).
+    """
+    current_user_id = int(get_jwt_identity())
+    dish = Dish.query.filter_by(id=dish_id, chef_id=current_user_id).first()
+    
+    if not dish:
+        return jsonify({'error': 'Dish not found'}), 404
+        
+    dish.is_active = not dish.is_active
+    db.session.commit()
+    
+    status = "Available" if dish.is_active else "Sold Out"
+    return jsonify({'message': f'Dish marked as {status}'})
+
+
+@staff_bp.route('/update_profile', methods=['POST'])
+@jwt_required()
+def update_profile():
+    """Chef updates their bio and specialty."""
+    current_user_id = int(get_jwt_identity())
+    user = User.query.get(current_user_id)
+    
+    if user.role != 'chef':
+        return jsonify({'error': 'Only chefs can have profiles.'}), 403
+        
+    data = request.json
+    user.specialty = data.get('specialty', user.specialty)
+    user.bio = data.get('bio', user.bio)
+    
+    db.session.commit()
+    return jsonify({'message': 'Profile updated successfully!'})
 
 @staff_bp.route('/add_dish', methods=['POST'])
 @jwt_required()

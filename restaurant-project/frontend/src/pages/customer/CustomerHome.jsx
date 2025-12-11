@@ -2,40 +2,40 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
 import WarningBadge from '../../components/WarningBadge';
+import Modal from '../../components/Modal'; // ✅ Import Modal
 
 const CustomerHome = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [history, setHistory] = useState([]);
   const [showAll, setShowAll] = useState(false); // NEW
-  const [warnings, setWarnings] = useState([]); // ✅ NEW
-const handleRate = async (dishId, dishName) => {
-    const rating = prompt(`Rate ${dishName} (1-5 stars):`);
-    if (!rating) return;
-    
-    // FIX: Ensure it is a whole number
-    if (rating.includes('.') || rating.includes(',')) {
-      alert("Please enter a whole number (no decimals).");
-      return;
-    }
+  const [warnings, setWarnings] = useState([]); 
+  // ✅ NEW: State for Rating Modal
+  const [rateModal, setRateModal] = useState({ isOpen: false, type: '', targetId: null, orderId: null, name: '' });
+  const [rateForm, setRateForm] = useState({ score: 5, comment: '' });
 
-    const score = parseInt(rating);
-    if (isNaN(score) || score < 1 || score > 5) {
-      alert("Please enter a number between 1 and 5");
-      return;
-    }
+  const openRateModal = (type, targetId, orderId, name) => {
+    setRateModal({ isOpen: true, type, targetId, orderId, name });
+    setRateForm({ score: 5, comment: '' });
+  };
 
-    // NEW: Ask for a text review
-    const comment = prompt("Write a brief review (optional):");
+  const submitRating = async () => {
+    const endpoint = rateModal.type === 'DISH' ? '/orders/rate_dish' : '/orders/rate_driver';
+    const payload = {
+      order_id: rateModal.orderId,
+      rating: parseInt(rateForm.score),
+      comment: rateForm.comment
+    };
+
+    if (rateModal.type === 'DISH') {
+      payload.dish_id = rateModal.targetId;
+    }
 
     try {
-      await api.post('/orders/rate_dish', { 
-        dish_id: dishId, 
-        rating: score,
-        comment: comment // Send comment to backend
-      });
-      alert("Rating and review submitted!");
+      await api.post(endpoint, payload);
+      alert(`${rateModal.type === 'DISH' ? 'Dish' : 'Driver'} rated successfully!`);
+      setRateModal({ ...rateModal, isOpen: false });
     } catch (err) {
-      alert("Failed to submit rating: " + (err.response?.data?.error || "Unknown error"));
+      alert("Failed: " + (err.response?.data?.error || "Error"));
     }
   };
   
@@ -147,32 +147,85 @@ const handleRate = async (dishId, dishName) => {
             <div className="space-y-3">
               {/* ✅ NEW: Slice based on state */}
               {history.slice(0, showAll ? history.length : 3).map(order => (
-                <div key={order.id} className="flex justify-between items-center p-3 bg-gray-50 rounded border">
-                  <div>
-                    <span className="font-bold text-gray-800">Order #{order.id}</span>
-                    <span className={`ml-3 text-xs px-2 py-0.5 rounded ${order.status === 'DELIVERED' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
-                      {order.status}
-                    </span>
-                      <div className="text-sm text-gray-500 mt-1 space-y-1">
+                <div key={order.id} className="flex flex-col p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="flex justify-between items-center mb-2">
+                    <div>
+                        <span className="font-bold text-gray-800">Order #{order.id}</span>
+                        <span className={`ml-3 text-xs px-2 py-0.5 rounded ${order.status === 'DELIVERED' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
+                        {order.status}
+                        </span>
+                    </div>
+                    <span className="font-bold">${order.total.toFixed(2)}</span>
+                  </div>
+
+                  <div className="text-sm text-gray-600 space-y-2 pl-2 border-l-2 border-gray-300">
+                      {/* List Items with Rate Buttons */}
                       {order.items.map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
+                        <div key={idx} className="flex items-center justify-between">
                           <span>• {item.name}</span>
-                          <button 
-                            onClick={() => handleRate(item.id, item.name)}
-                            className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded hover:bg-yellow-200 border border-yellow-300"
-                          >
-                            Rate ⭐
-                          </button>
+                          {order.status === 'DELIVERED' && (
+                              <button 
+                                onClick={() => openRateModal('DISH', item.id, order.id, item.name)}
+                                className="text-xs bg-white text-yellow-700 px-2 py-1 rounded border border-yellow-300 hover:bg-yellow-50"
+                              >
+                                Rate Chef ⭐
+                              </button>
+                          )}
                         </div>
                       ))}
-                    </div>                  </div>
-                  <span className="font-bold">${order.total.toFixed(2)}</span>
+                  </div>
+
+                  {/* Rate Driver Button */}
+                  {order.status === 'DELIVERED' && (
+                      <div className="mt-3 pt-3 border-t flex justify-end">
+                          <button 
+                            onClick={() => openRateModal('DRIVER', null, order.id, 'Delivery Driver')}
+                            className="text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-bold hover:bg-blue-200 transition"
+                          >
+                            🚚 Rate Driver
+                          </button>
+                      </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </div>
       </div>
+    <Modal isOpen={rateModal.isOpen} onClose={() => setRateModal({ ...rateModal, isOpen: false })} title={`Rate ${rateModal.name}`}>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700">Score (1-5)</label>
+            <select 
+              className="w-full border p-2 rounded"
+              value={rateForm.score}
+              onChange={e => setRateForm({...rateForm, score: e.target.value})}
+            >
+              <option value="5">5 - Excellent ⭐⭐⭐⭐⭐</option>
+              <option value="4">4 - Good ⭐⭐⭐⭐</option>
+              <option value="3">3 - Average ⭐⭐⭐</option>
+              <option value="2">2 - Poor ⭐⭐</option>
+              <option value="1">1 - Terrible ⭐</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700">Comment (Optional)</label>
+            <textarea 
+              className="w-full border p-2 rounded"
+              rows="3"
+              placeholder="Tell us more..."
+              value={rateForm.comment}
+              onChange={e => setRateForm({...rateForm, comment: e.target.value})}
+            />
+          </div>
+          <button 
+            onClick={submitRating}
+            className="w-full bg-green-600 text-white py-2 rounded font-bold hover:bg-green-700"
+          >
+            Submit Rating
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 };

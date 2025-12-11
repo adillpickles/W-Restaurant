@@ -197,6 +197,11 @@ const ManagerDashboard = () => {
                       <p className="font-bold text-gray-700 uppercase text-xs">User Question:</p>
                       <p className="text-gray-800 bg-white p-2 rounded border border-gray-200">{flag.question}</p>
                     </div>
+                    {/* ✅ NEW: Show the Customer Reason */}
+                    <div className="mb-3 bg-orange-50 p-2 rounded border border-orange-100">
+                      <p className="font-bold text-orange-800 uppercase text-xs">⚠️ Customer Report:</p>
+                      <p className="text-orange-900 italic">"{flag.reason}"</p>
+                    </div>
                     <div>
                       <p className="font-bold text-red-700 uppercase text-xs">Outrageous Answer:</p>
                       <p className="text-gray-800 bg-white p-2 rounded border border-red-200">{flag.answer}</p>

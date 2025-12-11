@@ -230,77 +230,121 @@ def get_history():
 @jwt_required()
 def rate_dish():
     """
-    Rate a specific dish (1-5 Stars).
+    Rate a specific dish from a specific order.
+    Updates Dish rating AND Chef rating.
     """
     data = request.json
     dish_id = data.get('dish_id')
+    order_id = data.get('order_id')
     rating = data.get('rating')
+    comment = data.get('comment', '').strip()
 
-    if not dish_id or not rating:
-        return jsonify({'error': 'Dish ID and Rating required'}), 400
-    
-    # FIX: Block decimal ratings
-    if not isinstance(rating, int):
-        return jsonify({'error': 'Rating must be a whole number (integer).'}), 400
+    if not dish_id or not rating or not order_id:
+        return jsonify({'error': 'Dish ID, Order ID, and Rating required'}), 400
     
     if not (1 <= rating <= 5):
         return jsonify({'error': 'Rating must be between 1 and 5'}), 400
 
-    dish = Dish.query.get(dish_id)
-    if not dish:
-        return jsonify({'error': 'Dish not found'}), 404
-
-    current_user_id = int(get_jwt_identity()) 
-
-    # FIX: Verify user actually ordered this dish and it was DELIVERED
-    # Join Order -> order_items -> Dish to find if this user bought this dish
-    # and if that specific order is 'DELIVERED'
-    
-    # This query checks: 
-    # 1. Does an order exist for this user?
-    # 2. Is that order 'DELIVERED'?
-    # 3. Is this dish in that order?
-    has_valid_order = False
-    user_orders = Order.query.filter_by(customer_id=get_jwt_identity(), status='DELIVERED').all()
-    
-    for o in user_orders:
-        for item in o.items:
-            if item.id == dish_id:
-                has_valid_order = True
-                break
-        if has_valid_order: break
-        
-    if not has_valid_order:
-        return jsonify({'error': 'You can only rate dishes from delivered orders.'}), 400
-    
-    # FIX: Prevent Infinite Rating Spam
-    existing_review = Review.query.filter_by(dish_id=dish_id, customer_id=current_user_id).first()
-    if existing_review:
-         return jsonify({'error': 'You have already rated this dish.'}), 400
-
-    # FIX: Save the Review object
-    comment = data.get('comment', '').strip()
     if profanity.contains_profanity(comment):
         return jsonify({'error': 'Profanity detected! Please be nice!'}), 400
+
+    current_user_id = int(get_jwt_identity())
     
+    # 1. Verify the Order
+    order = Order.query.filter_by(id=order_id, customer_id=current_user_id, status='DELIVERED').first()
+    if not order:
+        return jsonify({'error': 'Invalid order or order not delivered yet.'}), 400
+        
+    # 2. Verify Dish is in Order
+    dish_in_order = next((item for item in order.items if item.id == dish_id), None)
+    if not dish_in_order:
+        return jsonify({'error': 'This dish was not in that order.'}), 400
+        
+    # 3. Check for Duplicate Review
+    existing_review = Review.query.filter_by(order_id=order_id, dish_id=dish_id).first()
+    if existing_review:
+        return jsonify({'error': 'You have already rated this item for this order.'}), 400
+
+    # 4. Create Review
     new_review = Review(
         dish_id=dish_id,
-        customer_id=int(get_jwt_identity()),
+        order_id=order_id,
+        customer_id=current_user_id,
         rating=rating,
         comment=comment
     )
     db.session.add(new_review)
 
-    # Update Average Rating
+    # 5. Update Dish Stats
+    dish = Dish.query.get(dish_id)
     dish.rating_sum = (dish.rating_sum or 0) + rating
     dish.rating_count = (dish.rating_count or 0) + 1
     
+    # 6. Update Chef Stats (Running Average)
+    if dish.chef_id:
+        chef = User.query.get(dish.chef_id)
+        if chef:
+            # Formula: new_avg = ((old_avg * count) + new_rating) / (count + 1)
+            current_total = (chef.avg_rating * chef.rating_count)
+            chef.rating_count += 1
+            chef.avg_rating = (current_total + rating) / chef.rating_count
+
     db.session.commit()
 
     return jsonify({
-        'message': 'Rating submitted successfully!',
+        'message': 'Dish and Chef rated successfully!',
         'new_average': dish.average_rating
     })
+
+@order_bp.route('/rate_driver', methods=['POST'])
+@jwt_required()
+def rate_driver():
+    """
+    Rate the delivery driver for a specific order.
+    """
+    data = request.json
+    order_id = data.get('order_id')
+    rating = data.get('rating')
+    comment = data.get('comment', '').strip()
+    
+    if not order_id or not rating:
+        return jsonify({'error': 'Order ID and Rating required'}), 400
+        
+    if not (1 <= rating <= 5):
+        return jsonify({'error': 'Rating must be between 1 and 5'}), 400
+
+    if profanity.contains_profanity(comment):
+        return jsonify({'error': 'Profanity detected!'}), 400
+        
+    current_user_id = int(get_jwt_identity())
+    
+    # 1. Verify Order
+    order = Order.query.filter_by(id=order_id, customer_id=current_user_id, status='DELIVERED').first()
+    if not order:
+        return jsonify({'error': 'Invalid order or not delivered.'}), 400
+        
+    # 2. Verify Driver Exists
+    if not order.delivery_person_id:
+        return jsonify({'error': 'No driver associated with this order.'}), 400
+        
+    # 3. Check Duplicate
+    if order.driver_rating is not None:
+        return jsonify({'error': 'You have already rated the driver for this order.'}), 400
+        
+    # 4. Update Order
+    order.driver_rating = rating
+    order.driver_feedback = comment
+    
+    # 5. Update Driver Stats
+    driver = User.query.get(order.delivery_person_id)
+    if driver:
+        current_total = (driver.avg_rating * driver.rating_count)
+        driver.rating_count += 1
+        driver.avg_rating = (current_total + rating) / driver.rating_count
+        
+    db.session.commit()
+    
+    return jsonify({'message': 'Driver rated successfully!'})
 
 @order_bp.route('/deposit', methods=['POST'])
 @jwt_required()
@@ -382,11 +426,16 @@ def get_public_menu():
             # Fetch Chef Name and Rating
             chef_name = "Unknown Chef"
             chef_rating = 0.0
+            chef_bio = ""
+            chef_specialty = ""
+            
             if d.chef_id:
                 chef = User.query.get(d.chef_id)
                 if chef:
                     chef_name = chef.username
                     chef_rating = chef.avg_rating
+                    chef_bio = chef.bio
+                    chef_specialty = chef.specialty
 
             menu_data.append({
                 'id': d.id,
@@ -397,7 +446,9 @@ def get_public_menu():
                 'rating': d.average_rating,
                 'is_vip_only': d.is_vip_only or False,
                 'chef_name': chef_name,
-                'chef_rating': chef_rating
+                'chef_rating': chef_rating,
+                'chef_bio': chef_bio,
+                'chef_specialty': chef_specialty
             })
 
         return jsonify(menu_data), 200
