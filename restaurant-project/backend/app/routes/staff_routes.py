@@ -23,8 +23,9 @@ def get_my_menu():
         'id': d.id,
         'name': d.name,
         'price': d.price,
-        'rating': d.average_rating, # Chef needs to see this to avoid demotion
-        'description': d.description
+        'rating': d.average_rating,
+        'description': d.description,
+        'is_vip_only': d.is_vip_only or False # ✅ ADDED THIS
     } for d in dishes])
 
 @staff_bp.route('/add_dish', methods=['POST'])

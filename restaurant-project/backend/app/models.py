@@ -19,21 +19,24 @@ class User(db.Model):
     # Role: 'visitor', 'customer', 'vip', 'manager', 'chef', 'delivery'
     role = db.Column(db.String(20), default='visitor')
     
-    # [cite_start]Financials [cite: 19]
+    # Financials
     wallet_balance = db.Column(db.Float, default=0.0)
     
-    # [cite_start]VIP Logic Tracking [cite: 22]
+    # Creative Features
+    points = db.Column(db.Integer, default=0) # Loyalty Points
+
+    # VIP Logic Tracking
     # not actual statistics
     # subject to reset once VIP is demoted
     total_spent = db.Column(db.Float, default=0.0)
     orders_count = db.Column(db.Integer, default=0) # For tracking order counts to promote as VIP when reaches 3+
     vip_orders_count = db.Column(db.Integer, default=0) # For "Free delivery every 3rd order"
     
-    # [cite_start]Reputation System [cite: 4]
+    # Reputation System
     warnings = db.Column(db.Integer, default=0) # 3 warnings = Deregistered
     is_blacklisted = db.Column(db.Boolean, default=False)
     
-    # [cite_start]HR / Employee Specifics [cite: 70]
+    # HR / Employee Specifics 
     salary = db.Column(db.Float, default=0.0)
     demotion_count = db.Column(db.Integer, default=0) # Fired if hits 2
     avg_rating = db.Column(db.Float, default=5.0) # For Chefs/Drivers
@@ -90,7 +93,7 @@ class Order(db.Model):
     delivery_person_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     winning_bid_amount = db.Column(db.Float, default=0.0)
     
-    # [cite_start]Manager Override Memo [cite: 28]
+    # Manager Override Memo 
     manager_memo = db.Column(db.String(200)) 
     
     # Items
@@ -112,7 +115,7 @@ class Complaint(db.Model):
     target_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     description = db.Column(db.Text)
     
-    # [cite_start]Logic: VIP complaints count x2 weight [cite: 36]
+    # Logic: VIP complaints count x2 weight 
     weight = db.Column(db.Integer, default=1) 
     status = db.Column(db.String(20), default='OPEN') # OPEN, DISPUTED, UPHELD, DISMISSED
     is_disputed = db.Column(db.Boolean, default=False)

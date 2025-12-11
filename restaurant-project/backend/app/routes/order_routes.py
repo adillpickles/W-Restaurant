@@ -85,10 +85,14 @@ def place_order():
             'message': 'You have received a warning for reckless ordering. '+vip_demotion_message
         }), 400
 
-    # 4. Process Transaction [cite: 984]
+    # 4. Process Transaction
     user.wallet_balance = (user.wallet_balance or 0) - total_price
     user.total_spent = (user.total_spent or 0) + total_price
     user.orders_count += 1
+    
+    # NEW: Award Points (1 point per $1 spent)
+    points_earned = int(total_price)
+    user.points = (user.points or 0) + points_earned
 
     # Track amount of VIP orders, every 3 order -> 1 free delivery
     is_free = False
@@ -283,18 +287,55 @@ def get_public_menu():
         # This ensures visitors see the "Most Popular" and "Highest Rated" first.
         dishes.sort(key=lambda x: (x.rating_count, x.average_rating), reverse=True)
 
-        # Return sorted list
-        return jsonify([{
-            'id': d.id,
-            'name': d.name,
-            'price': d.price,
-            'description': d.description,
-            'image_url': d.image_url,
-            'rating': d.average_rating,
-            'is_vip_only': d.is_vip_only or False, # NEW
-        } for d in dishes]), 200
+        # Return sorted list with Chef Details
+        menu_data = []
+        for d in dishes:
+            # Fetch Chef Name
+            chef_name = "Unknown Chef"
+            if d.chef_id:
+                chef = User.query.get(d.chef_id)
+                if chef:
+                    chef_name = chef.username
+
+            menu_data.append({
+                'id': d.id,
+                'name': d.name,
+                'price': d.price,
+                'description': d.description,
+                'image_url': d.image_url,
+                'rating': d.average_rating,
+                'is_vip_only': d.is_vip_only or False,
+                'chef_name': chef_name # ✅ ADDED
+            })
+
+        return jsonify(menu_data), 200
         
     except Exception as e:
         print(f"Menu fetch error: {e}")
 
         return jsonify({'error': 'An error occurred while fetching the menu', 'details': str(e)}), 500
+
+@order_bp.route('/redeem_points', methods=['POST'])
+@jwt_required()
+def redeem_points():
+    """
+    Creative Feature: Redeem 100 points for $10 credit.
+    """
+    user = _get_current_user()
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+        
+    if (user.points or 0) < 100:
+        return jsonify({'error': 'Insufficient points. You need 100 points to redeem.'}), 400
+        
+    # Deduct points, Add cash
+    user.points -= 100
+    user.wallet_balance += 10.0
+    
+    db.session.commit()
+    
+    return jsonify({
+        'message': 'Successfully redeemed 100 points for $10!',
+        'new_points': user.points,
+        'new_balance': user.wallet_balance
+    })

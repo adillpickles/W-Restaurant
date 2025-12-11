@@ -99,6 +99,7 @@ def login():
             'warnings': user.warnings,
             'vip_status': user.role == 'vip',
             'vip_orders_count': user.vip_orders_count, # ADDED
+            'points': user.points, # NEW
             'salary': user.salary,
             'rating': user.avg_rating    # Added
         }

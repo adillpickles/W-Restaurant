@@ -101,6 +101,20 @@ const Menu = () => {
     }
   };
 
+  // ✅ NEW: Redeem Points Handler
+  const handleRedeem = async () => {
+    try {
+      const res = await api.post('/orders/redeem_points');
+      alert(res.data.message);
+      // Update local user state with new balance and points
+      const updatedUser = { ...user, points: res.data.new_points, wallet: res.data.new_balance };
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    } catch (err) {
+      alert(err.response?.data?.error || "Redemption failed");
+    }
+  };
+
   const subtotal = cart.reduce((acc, item) => acc + item.price, 0);
   // FIX: Safe access for Visitor (user might be null)
   const discount = user?.role === 'vip' ? subtotal * 0.05 : 0;
@@ -128,7 +142,11 @@ const Menu = () => {
                   <ImageWithFallback src={dish.image_url} alt={dish.name} className="w-full h-48 object-cover" />
                   <div className="p-4">
                     <div className="flex justify-between items-start">
-                      <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
+                      <div>
+                        <h3 className="text-xl font-bold text-gray-800">{dish.name}</h3>
+                        {/* ✅ NEW: Chef Name */}
+                        <p className="text-xs text-gray-500 italic mt-1">👨‍🍳 Chef {dish.chef_name}</p>
+                      </div>
                       <div className="flex flex-col items-end gap-1">
                         <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded font-bold">${dish.price}</span>
                         {/* ✅ NEW: AI Summary Button */}
@@ -171,6 +189,24 @@ const Menu = () => {
                     </div>
                   ))}
                 </div>
+                {/* ✅ NEW: Points Redemption UI */}
+                {user && (
+                  <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200 mt-4 text-center">
+                    <p className="text-yellow-800 text-sm font-bold mb-1">
+                      🌟 You have {user.points || 0} Points
+                    </p>
+                    {user.points >= 100 ? (
+                      <button 
+                        onClick={handleRedeem}
+                        className="w-full bg-yellow-400 text-yellow-900 text-xs py-1 rounded font-bold hover:bg-yellow-500 transition"
+                      >
+                        Redeem 100 pts for $10
+                      </button>
+                    ) : (
+                      <p className="text-xs text-yellow-600">Earn {100 - (user.points || 0)} more to get $10 off!</p>
+                    )}
+                  </div>
+                )}
                 <div className="border-t pt-4 space-y-2">
                   <div className="flex justify-between text-gray-600">
                     <span>Subtotal</span>
