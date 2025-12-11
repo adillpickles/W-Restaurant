@@ -110,6 +110,7 @@ def get_employees():
         'username': e.username,
         'email': e.email,
         'role': e.role,
+        'salary': e.salary, # ✅ ADDED: Needed for frontend display
         'rating': round(e.avg_rating, 1),  # FIXED: Use avg_rating
         'warnings': e.warnings,
         'demotion_count': e.demotion_count,
@@ -249,6 +250,7 @@ def give_bonus(employee_id):
     high_rating = employee.avg_rating > 4.0
     
     # 2. Compliments (Count approved ones)
+    # Note: We rely on the relationship backref 'compliments_received'
     approved_compliments = [c for c in employee.compliments_received if c.status == 'APPROVED']
     good_reputation = len(approved_compliments) >= 3
     
@@ -443,14 +445,26 @@ def resolve_compliment(compliment_id):
         
         # Boost target's rating
         target = compliment.target
-        rating_boost = 0.1 * compliment.weight  # VIP compliments boost more
-        target.avg_rating = min(5.0, target.avg_rating + rating_boost)  # FIXED: Use avg_rating
+        rating_boost = 0.1 * compliment.weight
+        target.avg_rating = min(5.0, target.avg_rating + rating_boost)
         
+        # ✅ FIX: Auto-Promote if rating recovers
+        msg_suffix = ""
+        if target.avg_rating >= 4.0:
+            if target.role == 'demoted_chef':
+                target.role = 'chef'
+                target.demotion_count = 0 
+                msg_suffix = " (Auto-Promoted back to Chef!)"
+            elif target.role == 'demoted_delivery':
+                target.role = 'delivery'
+                msg_suffix = " (Auto-Promoted back to Delivery!)"
+
         db.session.commit()
         return jsonify({
-            'message': f'Compliment approved! {target.username}\'s rating increased by +{rating_boost:.1f}',
-            'new_rating': round(target.avg_rating, 1)  # FIXED: Use avg_rating
+            'message': f'Compliment approved! {target.username}\'s rating boosted.{msg_suffix}',
+            'new_rating': round(target.avg_rating, 1)
         }), 200
+        
     else:
         compliment.status = 'REJECTED'
         db.session.commit()

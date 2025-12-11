@@ -299,7 +299,7 @@ const ManagerHome = () => {
               {employees.map(emp => (
                 <div key={emp.id} className="bg-white p-6 rounded-xl shadow border border-gray-200">
                   <div className="flex justify-between items-start">
-                    <div className="flex-1">
+                    <div>
                       <h3 className="text-xl font-bold text-gray-800">
                         {emp.username}
                         <span className={`ml-3 text-sm px-3 py-1 rounded-full ${
@@ -315,7 +315,7 @@ const ManagerHome = () => {
                       </h3>
                       <p className="text-gray-600 text-sm mt-1">{emp.email}</p>
                       <div className="flex gap-4 mt-2 text-sm">
-                        {/*  NEW: Show Salary */}
+                        {/* NEW: Show Salary */}
                         <span className="text-gray-600">
                           💰 Salary: <strong className="text-green-600">${emp.salary?.toLocaleString() || '0'}</strong>
                         </span>
@@ -324,9 +324,10 @@ const ManagerHome = () => {
                         <span className="text-green-600">Compliments: <strong>{emp.compliments_count}</strong></span>
                       </div>
                     </div>
-<<<<<<< HEAD
-                    {/* ✅ NEW: Bonus Button */}
-                    <div className="flex flex-col gap-2">
+                    
+                    {/* Action Buttons (Fixed Merge Conflict) */}
+                    <div className="flex flex-col gap-2 ml-4">
+                       {/* Bonus Button */}
                        <button 
                         onClick={async () => {
                           try {
@@ -335,22 +336,20 @@ const ManagerHome = () => {
                             fetchData();
                           } catch (err) { alert(err.response?.data?.error); }
                         }}
-                        className="bg-yellow-400 text-yellow-900 px-3 py-1 rounded font-bold text-sm hover:bg-yellow-500 transition shadow-sm"
+                        className="bg-yellow-400 text-yellow-900 px-3 py-1 rounded font-bold text-sm hover:bg-yellow-500 transition shadow-sm w-full"
                       >
                         💰 Bonus ($100)
                       </button>
+
+                      {/* Fire Button */}
+                      <button
+                        onClick={() => handleFireEmployee(emp.id, emp.username)}
+                        className="bg-red-600 text-white px-3 py-1 rounded font-bold text-sm hover:bg-red-700 transition shadow-sm w-full"
+                        title="Fire this employee"
+                      >
+                        🔥 Fire
+                      </button>
                     </div>
-=======
-                    
-                    {/*  NEW: Fire Button */}
-                    <button
-                      onClick={() => handleFireEmployee(emp.id, emp.username)}
-                      className="ml-4 bg-red-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-700 transition shadow-md"
-                      title="Fire this employee"
-                    >
-                      🔥 Fire
-                    </button>
->>>>>>> 1eb98a09f19ca5a1ed1b292d9a42dd9163087a5c
                   </div>
                 </div>
               ))}
