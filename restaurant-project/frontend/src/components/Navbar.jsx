@@ -93,9 +93,16 @@ const Navbar = () => {
 
             <div className="h-6 w-px bg-gray-300 mx-2"></div>
             
-            <div className="flex flex-col items-end">
-                <span className="text-sm font-semibold">{user.username}</span>
-                <Link to="/settings" className="text-xs text-blue-600 hover:underline">Settings</Link>
+            <div className="flex items-center gap-3">
+                <div className="flex flex-col items-end">
+                    <span className="text-sm font-semibold">{user.username}</span>
+                    <Link to="/settings" className="text-xs text-blue-600 hover:underline">Settings</Link>
+                </div>
+                <img 
+                    src={user.profile_pic || "https://cdn-icons-png.flaticon.com/512/847/847969.png"} 
+                    alt="Profile" 
+                    className="w-10 h-10 rounded-full border border-gray-300 object-cover"
+                />
             </div>
 
             <button onClick={handleLogout} className="text-red-600 font-bold hover:underline">

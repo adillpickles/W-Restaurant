@@ -422,10 +422,29 @@ def resolve_complaint():
         db.session.commit()
         return jsonify({'message': msg}), 200
     
-    else:  # DISMISS
+    elif action == 'DISMISS':
         complaint.status = 'DISMISSED'
         db.session.commit()
-        return jsonify({'message': 'Complaint dismissed'}), 200
+        return jsonify({'message': 'Complaint dismissed (No penalty).'}), 200
+
+    elif action == 'MARK_FALSE':
+        # Requirement: "Customers/delivery people whose complaints are decided to be without merit... receive one additional warning."
+        complaint.status = 'DISMISSED'
+        
+        filer = complaint.filer
+        filer.warnings += 1
+        
+        msg = f"Complaint marked as meritless. Warning issued to filer {filer.username}."
+        
+        # Check Deregistration logic for Filer (if they hit 3 warnings)
+        if filer.role in ['customer', 'vip'] and filer.warnings >= 3:
+            filer.is_blacklisted = True
+            filer.role = 'deregistered'
+            cleanup_banned_user_assets(filer.id)
+            msg += " Filer has been deregistered (3 warnings)."
+            
+        db.session.commit()
+        return jsonify({'message': msg}), 200
 
 # ==================== COMPLIMENT MANAGEMENT ====================
 
@@ -652,6 +671,43 @@ def handle_deletion(req_id):
         db.session.commit()
         return jsonify({'message': 'Request rejected/Dismissed.'})
         
+@manager_bp.route('/swap_compliment_complaint', methods=['POST'])
+@jwt_required()
+def swap_compliment_complaint():
+    """
+    Requirement: One compliment can be used to cancel one complaint.
+    """
+    user = _get_current_user()
+    if user.role != 'manager': return jsonify({'error': 'Unauthorized'}), 403
+    
+    data = request.json
+    complaint_id = data.get('complaint_id')
+    
+    complaint = Complaint.query.get(complaint_id)
+    if not complaint or complaint.status != 'OPEN':
+        return jsonify({'error': 'Invalid complaint'}), 400
+        
+    target_id = complaint.target_id
+    
+    # Find an UNUSED approved compliment for this target
+    # We treat 'APPROVED' compliments as "available to use"
+    # To "use" it, we will mark it as 'REDEEMED' (New status)
+    compliment = Compliment.query.filter_by(target_id=target_id, status='APPROVED').first()
+    
+    if not compliment:
+        return jsonify({'error': 'No approved compliments available to redeem.'}), 400
+        
+    # Execute Swap
+    complaint.status = 'DISMISSED'
+    compliment.status = 'REDEEMED' # Mark as used so it can't be used again
+    
+    # Revert the rating boost from the compliment? 
+    # Requirements don't specify, but usually "canceling" means they negate each other.
+    # However, to keep it simple and rewarding: we just dismiss the complaint.
+    
+    db.session.commit()
+    return jsonify({'message': 'SUCCESS: Compliment redeemed to dismiss complaint.'})
+
 @manager_bp.route('/reset_warnings/<int:user_id>', methods=['POST'])
 @jwt_required()
 def reset_warnings(user_id):

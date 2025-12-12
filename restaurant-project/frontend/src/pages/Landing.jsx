@@ -26,6 +26,14 @@ const Landing = () => {
         <p className="text-xl font-light max-w-2xl mx-auto drop-shadow-md">
           Experience the future of dining. AI-curated menus, seamless delivery, and a community-driven culinary journey.
         </p>
+        
+        {/* New User Promo Badge */}
+        {!user && (
+            <div className="bg-white/20 backdrop-blur-md border border-white/40 rounded-full px-6 py-2 inline-block animate-bounce shadow-lg">
+                <span className="text-yellow-300 font-bold text-lg">🎉 Special Offer: </span>
+                <span className="text-white font-semibold">50% OFF your first order!</span>
+            </div>
+        )}
 
          <div className="flex gap-4 justify-center mt-8">
           {/* FIX: Add Guest Browse Button */}

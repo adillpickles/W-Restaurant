@@ -104,10 +104,13 @@ const FileFeedback = () => {
         const endpoint = feedbackType === 'complaint' ? '/feedback/file_complaint' : '/feedback/file_compliment';
         const res = await api.post(endpoint, formData);
         alert(res.data.message);
+        // Redirect to Dashboard as requested
         if (user.role === 'customer' || user.role === 'vip') {
-            navigate('/customer/feedback');
-        } else {
-            navigate(`/${user.role}/feedback`);
+            navigate('/customer');
+        } else if (['chef', 'demoted_chef'].includes(user.role)) {
+            navigate('/chef');
+        } else if (['delivery', 'demoted_delivery'].includes(user.role)) {
+            navigate('/delivery');
         }
     } catch (err) {
         alert(err.response?.data?.error);

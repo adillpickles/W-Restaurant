@@ -12,8 +12,13 @@ const Settings = () => {
     try {
       const res = await api.post('/auth/update_account', formData);
       alert(res.data.message);
-      // Update local storage
-      const updatedUser = { ...user, username: res.data.username };
+      // Update local storage with ALL fields (including address/pfp)
+      const updatedUser = { 
+        ...user, 
+        username: res.data.username,
+        address: res.data.address, 
+        profile_pic: res.data.profile_pic 
+      };
       localStorage.setItem('user', JSON.stringify(updatedUser));
       setUser(updatedUser);
     } catch (err) {
@@ -25,8 +30,11 @@ const Settings = () => {
     if (!window.confirm("Request account deletion?")) return;
     try {
       const res = await api.delete('/auth/delete_account');
-      alert(res.data.message);
-      // Don't clear storage immediately, wait for manager approval
+      alert(res.data.message + " You will now be logged out.");
+      // Force Logout immediately
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
     } catch (err) { alert("Failed to request deletion"); }
   };
 

@@ -13,7 +13,8 @@ const ManagerHome = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState({ revenue: 0, orders: 0 });
   const [newEmployee, setNewEmployee] = useState({ username: '', email: '', password: '', role: 'chef', salary: '' });
-// ✅ Modal States
+  
+  // ✅ Modal States
   const [modalType, setModalType] = useState(null); // 'FIRE', 'MEMO'
   const [modalData, setModalData] = useState({});
   const [modalInput, setModalInput] = useState('');
@@ -98,7 +99,6 @@ const ManagerHome = () => {
     }
   };
 
-  
   const handleAssignDriver = async (orderId, bidId, lowestAmount, bidAmount) => {
     if (bidAmount > lowestAmount) {
       // Open Modal for Memo
@@ -244,7 +244,7 @@ const ManagerHome = () => {
         >
           🚩 AI Flags ({flaggedAI.length})
         </button>
-          <button
+        <button
           onClick={() => setActiveTab('deletion_requests')}
           className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
             activeTab === 'deletion_requests' ? 'bg-primary-red text-white shadow-lg' : 'bg-white text-gray-700 hover:bg-gray-100'
@@ -385,7 +385,7 @@ const ManagerHome = () => {
                       </div>
                     </div>
                     
-                    {/* Action Buttons (Fixed Merge Conflict) */}
+                    {/* Action Buttons */}
                     <div className="flex flex-col gap-2 ml-4">
                        {/* Bonus Button */}
                        <button 
@@ -474,11 +474,35 @@ const ManagerHome = () => {
                         </button>
                         <button
                           onClick={() => handleResolveComplaint(complaint.id, 'DISMISS')}
-                          className="bg-gray-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-gray-700 transition"
+                          className="bg-gray-500 text-white px-3 py-2 rounded-lg font-bold hover:bg-gray-600 transition text-sm"
                         >
-                          ❌ Dismiss
+                          Dismiss
+                        </button>
+                        <button
+                          onClick={() => handleResolveComplaint(complaint.id, 'MARK_FALSE')}
+                          className="bg-red-800 text-white px-3 py-2 rounded-lg font-bold hover:bg-red-900 transition text-sm"
+                          title="Mark as Meritless (Warns Filer)"
+                        >
+                          ⚠️ Mark False
                         </button>
                       </div>
+                    )}
+                    {complaint.status === 'OPEN' && (
+                        <div className="mt-2 text-right">
+                            <button
+                                onClick={async () => {
+                                    if(!window.confirm("Use an existing Compliment to cancel this Complaint?")) return;
+                                    try {
+                                        const res = await api.post('/manager/swap_compliment_complaint', { complaint_id: complaint.id });
+                                        alert(res.data.message);
+                                        fetchData();
+                                    } catch (err) { alert(err.response?.data?.error); }
+                                }}
+                                className="text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded border border-purple-200 hover:bg-purple-200 font-bold"
+                            >
+                                ♻️ Use Compliment to Cancel
+                            </button>
+                        </div>
                     )}
                   </div>
 
@@ -727,7 +751,7 @@ const ManagerHome = () => {
                   
                   {/* ✅ NEW: Ban Author Button */}
                   <div className="mt-4 flex justify-between items-center">
-                       {flag.kb_author_id && (
+                        {flag.kb_author_id && (
                            <button 
                              onClick={async () => {
                                  if(!window.confirm("Ban this user from KB?")) return;
@@ -738,14 +762,17 @@ const ManagerHome = () => {
                            >
                              🔥 Ban Author (ID: {flag.kb_author_id})
                            </button>
-                       )}
-                       <span className="text-xs text-red-500 font-bold italic">Reviewing...</span>
+                        )}
+                        <span className="text-xs text-red-500 font-bold italic">Reviewing...</span>
                   </div>
                 </div>
               ))}
             </div>
           )}
-          {/* Deletion Requests Tab */}
+        </div>
+      )}
+
+      {/* Deletion Requests Tab */}
       {activeTab === 'deletion_requests' && (
         <div>
             <h2 className="text-2xl font-bold mb-6 text-gray-800">Account Deletion & Bans</h2>
@@ -771,8 +798,6 @@ const ManagerHome = () => {
                     ))}
                 </div>
             )}
-        </div>
-      )}
         </div>
       )}
 

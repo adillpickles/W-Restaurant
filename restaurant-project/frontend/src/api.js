@@ -27,7 +27,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     // Auto-logout on 401 (Unauthorized) or 403 (Forbidden/Blacklisted)
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+    // EXCEPTION: Do not redirect if the error comes from the Login page itself (prevent loops)
+    const isLoginRequest = error.config.url.includes('/login');
+    
+    if (error.response && (error.response.status === 401 || error.response.status === 403) && !isLoginRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';

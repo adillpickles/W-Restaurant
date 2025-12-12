@@ -22,7 +22,8 @@ const Menu = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [loading, setLoading] = useState(true);
   const [selectedChef, setSelectedChef] = useState(null); // For Modal
-  const [showConfirmModal, setShowConfirmModal] = useState(false); // Confirm Modal
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  // Auto-fill address from profile, or leave empty to prompt user
   const [deliveryAddress, setDeliveryAddress] = useState(user?.address || '');
   
   // ✅ FIX: Make cart user-specific
@@ -127,8 +128,19 @@ const Menu = () => {
   };
 
   const subtotal = cart.reduce((acc, item) => acc + item.price, 0);
-  // FIX: Safe access for Visitor (user might be null)
-  const discount = user?.role === 'vip' ? subtotal * 0.05 : 0;
+  
+  // Discount Logic: 50% for New Users (0 previous orders), 5% for VIP
+  let discount = 0;
+  let discountLabel = "";
+
+  if (user && user.orders_count === 0) {
+      discount = subtotal * 0.50;
+      discountLabel = "🎉 New User Discount (50%)";
+  } else if (user?.role === 'vip') {
+      discount = subtotal * 0.05;
+      discountLabel = "⭐ VIP Discount (5%)";
+  }
+
   const total = subtotal - discount;
 
   // Find Top Rated Chef from the dishes
@@ -255,10 +267,10 @@ const Menu = () => {
                     <span>Subtotal</span>
                     <span>${subtotal.toFixed(2)}</span>
                   </div>
-                  {/* FIX: Only show discount if user exists AND is VIP */}
-                  {user?.role === 'vip' && (
-                    <div className="flex justify-between text-green-600 font-bold">
-                      <span>VIP Discount (5%)</span>
+                  {/* Show Discount if applicable */}
+                  {discount > 0 && (
+                    <div className="flex justify-between text-green-600 font-bold animate-pulse">
+                      <span>{discountLabel}</span>
                       <span>-${discount.toFixed(2)}</span>
                     </div>
                   )}
@@ -317,12 +329,19 @@ const Menu = () => {
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                 <h4 className="font-bold text-gray-700 mb-2">Delivery Details</h4>
                 <p className="text-sm mb-2"><strong>Name:</strong> {user?.username}</p>
-                <label className="text-sm font-bold block mb-1">Address:</label>
+                
+                <label className="text-sm font-bold block mb-1">Delivery Address:</label>
                 <input 
-                    className="w-full border p-2 rounded text-sm"
+                    className={`w-full border p-2 rounded text-sm ${!deliveryAddress ? 'border-red-400 bg-red-50' : 'border-gray-300'}`}
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
+                    placeholder="Enter delivery address..."
                 />
+                {!user?.address && (
+                    <p className="text-xs text-blue-600 mt-1">
+                        ℹ️ Tip: Go to <Link to="/settings" className="underline">Settings</Link> to save a default address.
+                    </p>
+                )}
             </div>
             
             <div className="border-t pt-2">
