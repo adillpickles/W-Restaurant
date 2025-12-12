@@ -149,7 +149,7 @@ const FileFeedback = () => {
             {selectedOrder && (
                 <div>
                     <label className="block font-bold text-sm text-gray-700 mb-1">
-                        {['chef','delivery'].includes(user.role) ? "Select Customer" : "Select Staff Member"}
+                        {['chef','delivery','demoted_chef','demoted_delivery'].includes(user.role) ? "Select Customer" : "Select Staff Member"}
                     </label>
                     <select
                         className="w-full border p-3 rounded"

@@ -55,7 +55,7 @@ const Register = () => {
       // Don't send confirmPassword to backend
       const { confirmPassword, ...registrationData } = formData;
       await api.post('/auth/register', registrationData);
-      alert('Registration successful! Please log in.');
+      alert('Registration request successful! A manager will accept your request.');
       navigate('/login');
     } catch (err) {
       setError(err.response?.data?.error || 'Registration failed.');
