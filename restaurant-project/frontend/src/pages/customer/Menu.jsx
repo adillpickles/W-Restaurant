@@ -153,9 +153,9 @@ const Menu = () => {
             </div>
             <div className="hidden md:block">
                  <img 
-                    src="https://cdn-icons-png.flaticon.com/512/3461/3461980.png" 
+                    src={topChefDish.chef_profile_pic || "https://cdn-icons-png.flaticon.com/512/3461/3461980.png"} 
                     alt="Chef" 
-                    className="w-32 h-32 opacity-80"
+                    className="w-32 h-32 rounded-full border-4 border-yellow-500 object-cover shadow-lg"
                  />
             </div>
         </div>

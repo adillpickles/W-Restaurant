@@ -4,7 +4,7 @@ import api from '../api';
 const Forum = () => {
   const [threads, setThreads] = useState([]);
   const [selectedThread, setSelectedThread] = useState(null);
-  const [newThread, setNewThread] = useState({ title: '', body: '' });
+  const [newThread, setNewThread] = useState({ title: '', body: '', category: 'General' });
   const [showModal, setShowModal] = useState(false);
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [newComment, setNewComment] = useState('');
@@ -36,9 +36,14 @@ const Forum = () => {
   const handleSubmitThread = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/forum/create_thread', newThread);
+      // Prepend Category to Title to meet requirement without DB migration
+      const payload = {
+        title: `[${newThread.category.toUpperCase()}] ${newThread.title}`,
+        body: newThread.body
+      };
+      await api.post('/forum/create_thread', payload);
       setShowModal(false);
-      setNewThread({ title: '', body: '' });
+      setNewThread({ title: '', body: '', category: 'General' });
       fetchThreads();
     } catch (err) {
       alert('Failed to create thread: ' + (err.response?.data?.error || 'Unknown error'));
@@ -205,6 +210,20 @@ const Forum = () => {
             <div className="bg-white p-8 rounded-2xl w-full max-w-lg shadow-2xl">
               <h2 className="text-2xl font-bold mb-4">Start a Discussion</h2>
               <form onSubmit={handleSubmitThread} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Topic Category</label>
+                  <select 
+                    className="w-full border p-3 rounded-lg focus:ring-2 focus:ring-primary-red outline-none bg-white"
+                    value={newThread.category}
+                    onChange={e => setNewThread({...newThread, category: e.target.value})}
+                  >
+                    <option value="General">General Discussion</option>
+                    <option value="Chef">👨‍🍳 Chef Performance</option>
+                    <option value="Dish">🍕 Dish / Menu Item</option>
+                    <option value="Delivery">🚚 Delivery Service</option>
+                  </select>
+                </div>
+                
                 <input 
                   placeholder="Topic Title" 
                   className="w-full border p-3 rounded-lg focus:ring-2 focus:ring-primary-red outline-none"

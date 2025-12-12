@@ -235,6 +235,34 @@ def fire_employee(user_id):
         'message': f'{employee.username} has been fired. Reason: {reason}'
     }), 200
 
+@manager_bp.route('/update_salary', methods=['POST'])
+@jwt_required()
+def update_salary():
+    """
+    Manager manually updates (raises/cuts) an employee's salary.
+    """
+    user = _get_current_user()
+    if user.role != 'manager':
+        return jsonify({'error': 'Unauthorized'}), 403
+        
+    data = request.json
+    employee_id = data.get('employee_id')
+    new_salary = data.get('new_salary')
+    
+    if not employee_id or new_salary is None:
+        return jsonify({'error': 'Missing ID or Salary'}), 400
+        
+    employee = User.query.get(employee_id)
+    if not employee:
+        return jsonify({'error': 'Employee not found'}), 404
+        
+    try:
+        employee.salary = float(new_salary)
+        db.session.commit()
+        return jsonify({'message': f"Salary updated for {employee.username} to ${employee.salary}"})
+    except ValueError:
+        return jsonify({'error': 'Invalid salary format'}), 400
+    
 @manager_bp.route('/give_bonus/<int:employee_id>', methods=['POST'])
 @jwt_required()
 def give_bonus(employee_id):

@@ -291,6 +291,7 @@ def rate_dish():
     dish.rating_count = (dish.rating_count or 0) + 1
     
     # 6. Update Chef Stats (Running Average)
+    demotion_msg = ""
     if dish.chef_id:
         chef = User.query.get(dish.chef_id)
         if chef:
@@ -298,11 +299,28 @@ def rate_dish():
             current_total = (chef.avg_rating * chef.rating_count)
             chef.rating_count += 1
             chef.avg_rating = (current_total + rating) / chef.rating_count
+            
+            # AUTOMATIC DEMOTION LOGIC
+            # Req: Chef with rating < 2 is demoted (lower salary); demoted twice = fired.
+            if chef.avg_rating < 2.0:
+                if chef.role == 'demoted_chef' or chef.demotion_count >= 1:
+                    # Second Strike -> Fire
+                    chef.role = 'fired'
+                    chef.is_blacklisted = True
+                    chef.salary = 0
+                    demotion_msg = " (Chef has been FIRED due to low ratings)"
+                elif chef.role == 'chef':
+                    # First Strike -> Demote & Cut Pay
+                    chef.role = 'demoted_chef'
+                    chef.demotion_count += 1
+                    chef.salary = chef.salary * 0.8 # 20% pay cut
+                    chef.warnings = 0 # Reset warnings on demotion
+                    demotion_msg = " (Chef has been DEMOTED due to low ratings)"
 
     db.session.commit()
 
     return jsonify({
-        'message': 'Dish and Chef rated successfully!',
+        'message': 'Dish and Chef rated successfully!' + demotion_msg,
         'new_average': dish.average_rating
     })
 
@@ -439,6 +457,8 @@ def get_public_menu():
             chef_bio = ""
             chef_specialty = ""
             
+            chef_profile_pic = "" # Default empty
+            
             if d.chef_id:
                 chef = User.query.get(d.chef_id)
                 if chef:
@@ -446,6 +466,7 @@ def get_public_menu():
                     chef_rating = chef.avg_rating
                     chef_bio = chef.bio
                     chef_specialty = chef.specialty
+                    chef_profile_pic = chef.profile_pic # Fetch profile pic
 
             menu_data.append({
                 'id': d.id,
@@ -458,7 +479,8 @@ def get_public_menu():
                 'chef_name': chef_name,
                 'chef_rating': chef_rating,
                 'chef_bio': chef_bio,
-                'chef_specialty': chef_specialty
+                'chef_specialty': chef_specialty,
+                'chef_profile_pic': chef_profile_pic # Add to response
             })
 
         return jsonify(menu_data), 200

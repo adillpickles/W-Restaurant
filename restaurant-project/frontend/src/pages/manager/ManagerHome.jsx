@@ -362,8 +362,22 @@ const ManagerHome = () => {
                       <p className="text-gray-600 text-sm mt-1">{emp.email}</p>
                       <div className="flex gap-4 mt-2 text-sm">
                         {/* Show Salary */}
-                        <span className="text-gray-600">
+                        <span className="text-gray-600 flex items-center gap-2">
                           💰 Salary: <strong className="text-green-600">${emp.salary?.toLocaleString() || '0'}</strong>
+                          <button 
+                            onClick={async () => {
+                              const newSal = prompt("Enter new annual salary:", emp.salary);
+                              if (newSal && !isNaN(newSal)) {
+                                try {
+                                  await api.post('/manager/update_salary', { employee_id: emp.id, new_salary: newSal });
+                                  fetchData();
+                                } catch (e) { alert("Failed to update salary"); }
+                              }
+                            }}
+                            className="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-0.5 rounded border border-gray-300"
+                          >
+                            ✏️ Edit
+                          </button>
                         </span>
                         <span className="text-gray-600">Rating: <strong>{emp.rating}⭐</strong></span>
                         <span className="text-gray-600">Warnings: <strong className="text-red-600">{emp.warnings}</strong></span>
