@@ -42,14 +42,14 @@ const DeliveryHome = () => {
     }
   };
 
-  const updateStatus = async (orderId, currentStatus) => {
+const updateStatus = async (orderId, currentStatus) => {
     let nextStatus = '';
-    // if (currentStatus === 'ASSIGNED') nextStatus = 'ON_ROUTE'; // OLD FLOW
-    if (currentStatus === 'ASSIGNED') nextStatus = 'ON_ROUTE'; // Fallback
-    if (currentStatus === 'READY') nextStatus = 'ON_ROUTE'; // Correct Flow
+    // Status Flow: READY -> ON_ROUTE -> DELIVERED
+    if (currentStatus === 'READY') nextStatus = 'ON_ROUTE';
     else if (currentStatus === 'ON_ROUTE') nextStatus = 'DELIVERED';
-    else return;
-
+    // If status is ASSIGNED, the driver must wait for the Chef to mark it READY.
+    else return; 
+    
     try {
       await api.post('/delivery/update_status', { order_id: orderId, status: nextStatus });
       fetchData();
@@ -57,6 +57,7 @@ const DeliveryHome = () => {
       alert('Failed to update status: ' + (err.response?.data?.error || 'Unknown error'));
     }
   };
+  
   // FIX: Separate active jobs from history
   const activeJobs = myDeliveries.filter(job => job.status !== 'DELIVERED');
   const pastJobs = myDeliveries.filter(job => job.status === 'DELIVERED');

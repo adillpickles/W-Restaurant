@@ -79,7 +79,9 @@ def my_deliveries():
         'address': o.delivery_address,
         'status': o.status,
         'pay': o.winning_bid_amount,
-        'customer': o.customer.username # ✅ Added for Feedback
+        'customer': o.customer.username,
+        'customer_id': o.customer_id, # Customer ID for targets
+        'items': [{'id': i.id, 'name': i.name, 'chef_id': i.chef_id} for i in o.items] # Item list for Chef IDs
     } for o in orders])
 
 @delivery_bp.route('/update_status', methods=['POST'])

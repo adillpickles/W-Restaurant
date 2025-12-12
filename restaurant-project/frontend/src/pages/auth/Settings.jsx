@@ -45,10 +45,16 @@ const Settings = () => {
         <button className="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">Update Profile</button>
       </form>
       
-      <div className="mt-8 pt-8 border-t">
-        <h3 className="text-red-600 font-bold mb-2">Danger Zone</h3>
-        <button onClick={handleDelete} className="text-red-600 border border-red-600 px-4 py-2 rounded hover:bg-red-50">Delete Account</button>
-      </div>
+      {/* Danger Zone - Only Visible to Customers/VIPs */}
+      {(user.role === 'customer' || user.role === 'vip') && (
+        <div className="mt-8 pt-8 border-t border-red-200">
+          <h3 className="text-red-600 font-bold mb-2">Danger Zone</h3>
+          <p className="text-sm text-gray-700 mb-3">Only customers can delete their accounts; employees must be fired by the manager.</p>
+          <button onClick={handleDelete} className="text-white bg-red-600 px-4 py-2 rounded font-bold hover:bg-red-700 transition">
+             Delete My Account
+          </button>
+        </div>
+      )}
     </div>
   );
 };

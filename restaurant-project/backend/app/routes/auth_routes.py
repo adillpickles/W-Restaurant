@@ -138,6 +138,10 @@ def delete_account():
     current_user_id = get_jwt_identity()
     user = User.query.get(int(current_user_id))
     
+    # Mock refund by setting balance to zero before deletion
+    if user.wallet_balance > 0:
+        user.wallet_balance = 0.0 # Mocking refund, preventing negative balance errors
+    
     db.session.delete(user)
     db.session.commit()
-    return jsonify({'message': 'Account deleted.'})
+    return jsonify({'message': 'Account deleted and balance cleared.'})

@@ -67,24 +67,28 @@ const FileFeedback = () => {
     if (order) {
         const options = [];
         
-        // Add Driver
-        if (order.delivery_person_id) {
-            // Note: In a real app we'd fetch the name, but here we might need a separate call
-            // or just generic "Driver for Order #X". Ideally the backend history endpoint returns name.
-            // But checking order_routes.py, it returns ID.
-            // For Demo smoothness, we can fetch /available_staff and filter by ID.
-            options.push({ id: order.delivery_person_id, role: 'Driver', label: `Driver (ID: ${order.delivery_person_id})` });
+        // Logic for Staff Complaining/Complimenting Customer
+        if (user.role === 'chef' || user.role === 'delivery') {
+            options.push({ 
+                id: order.customer_id, 
+                role: order.customer_role || 'customer', 
+                label: `${order.customer} (Customer)` 
+            });
         }
-
-        // Add Chefs from Items
-        order.items.forEach(item => {
-            if (item.chef_id) {
-                // Avoid duplicates
-                if (!options.find(o => o.id === item.chef_id)) {
-                    options.push({ id: item.chef_id, role: 'Chef', label: `Chef (Made: ${item.name})` });
-                }
+        
+        // Logic for Customer Complaining/Complimenting Staff
+        else if (user.role === 'customer' || user.role === 'vip') {
+             // Add Driver
+            if (order.delivery_person_id) {
+                options.push({ id: order.delivery_person_id, role: 'delivery', label: `Driver for Order #${order.id}` });
             }
-        });
+            // Add Chefs
+            const uniqueChefIds = [...new Set(order.items.map(item => item.chef_id).filter(id => id))];
+            uniqueChefIds.forEach(chefId => {
+                const itemNames = order.items.filter(item => item.chef_id === chefId).map(item => item.name);
+                options.push({ id: chefId, role: 'chef', label: `Chef (Made: ${itemNames.join(', ')})` });
+            });
+        }
         
         setTargets(options);
     }
