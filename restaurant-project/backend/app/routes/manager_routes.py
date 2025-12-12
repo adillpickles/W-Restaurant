@@ -345,9 +345,9 @@ def resolve_complaint():
     complaint_id = data.get('complaint_id')
     action = data.get('action')  # 'UPHOLD' or 'DISMISS'
     
-    if action not in ['UPHOLD', 'DISMISS']:
-        return jsonify({'error': 'Action must be UPHOLD or DISMISS'}), 400
-    
+    if action not in ['UPHOLD', 'DISMISS', 'MARK_FALSE']:
+        return jsonify({'error': 'Action must be UPHOLD, DISMISS, or MARK_FALSE'}), 400
+
     complaint = Complaint.query.get(complaint_id)
     if not complaint:
         return jsonify({'error': 'Complaint not found'}), 404

@@ -67,7 +67,7 @@ const ManagerHome = () => {
   };
 
   const handleResolveComplaint = async (complaintId, action) => {
-    const actionText = action === 'UPHOLD' ? 'uphold' : 'dismiss';
+    const actionText = "MARK_FALSE" ? "reject and mark false" : action.toLowerCase();
     if (!window.confirm(`Are you sure you want to ${actionText} this complaint?`)) {
       return;
     }
