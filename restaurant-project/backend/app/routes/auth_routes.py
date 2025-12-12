@@ -66,7 +66,13 @@ def login():
     
     if not user or not user.check_password(data['password']):
         return jsonify({'error': 'Invalid credentials'}), 401
-        
+
+    # Check Pending Deletion
+    from app.models import DeletionRequest
+    pending_del = DeletionRequest.query.filter_by(user_id=user.id).first()
+    if pending_del:
+        return jsonify({'error': 'Account pending deletion. Please contact support to cancel.'}), 403
+    
     # Check Blacklist/Fired Status
     if user.is_blacklisted:
         reason = "Account Terminated."

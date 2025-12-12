@@ -22,8 +22,8 @@ const Menu = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem('user')));
   const [loading, setLoading] = useState(true);
   const [selectedChef, setSelectedChef] = useState(null); // For Modal
-  const [showConfirmModal, setShowConfirmModal] = useState(false); // ✅ NEW: Confirm Modal
-  const [deliveryAddress, setDeliveryAddress] = useState('123 Main St (Default)');
+  const [showConfirmModal, setShowConfirmModal] = useState(false); // Confirm Modal
+  const [deliveryAddress, setDeliveryAddress] = useState(user?.address || '');
   
   // ✅ FIX: Make cart user-specific
   // FIX: Handle Visitor cart (user is null) 

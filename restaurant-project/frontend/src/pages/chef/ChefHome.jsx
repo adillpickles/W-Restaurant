@@ -150,12 +150,18 @@ const ChefHome = () => {
                 
                 {/* ✅ WORKFLOW: Only show button if ASSIGNED (Driver confirmed) */}
                 {order.status === 'ASSIGNED' && (
-                    <button 
-                        onClick={() => handleMarkReady(order.order_id)}
-                        className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded transition"
-                    >
-                        🍳 Mark READY
-                    </button>
+                    order.i_am_ready ? (
+                        <div className="w-full bg-yellow-100 text-yellow-800 py-2 rounded font-bold text-center border border-yellow-300">
+                           ⏳ Waiting for others...
+                        </div>
+                    ) : (
+                        <button 
+                            onClick={() => handleMarkReady(order.order_id)}
+                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded transition"
+                        >
+                            🍳 Mark READY
+                        </button>
+                    )
                 )}
                 {order.status === 'BIDDING' && (
                     <p className="text-center text-xs text-gray-500 italic">Waiting for Driver...</p>

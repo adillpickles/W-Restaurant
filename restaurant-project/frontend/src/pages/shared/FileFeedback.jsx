@@ -148,8 +148,10 @@ const FileFeedback = () => {
             {/* Step 2: Select Person */}
             {selectedOrder && (
                 <div>
-                    <label className="block font-bold text-sm text-gray-700 mb-1">Select Staff Member</label>
-                    <select 
+                    <label className="block font-bold text-sm text-gray-700 mb-1">
+                        {['chef','delivery'].includes(user.role) ? "Select Customer" : "Select Staff Member"}
+                    </label>
+                    <select
                         className="w-full border p-3 rounded"
                         value={formData.target_id}
                         onChange={e => setFormData({...formData, target_id: e.target.value})}

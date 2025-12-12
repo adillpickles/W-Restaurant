@@ -57,12 +57,17 @@ def get_kitchen_orders():
         my_items_in_order = [item for item in order.items if item.id in my_dish_ids]
         
         if my_items_in_order:
+            # Check if I have already marked it ready
+            ready_list = order.ready_chefs.split(',') if order.ready_chefs else []
+            i_am_ready = str(current_user_id) in ready_list
+
             kitchen_queue.append({
                 'order_id': order.id,
                 'status': order.status,
                 'created_at': order.created_at.strftime('%H:%M'),
                 'items': [item.name for item in my_items_in_order],
-                'customer': order.customer.username # ✅ Added for Feedback
+                'customer': order.customer.username,
+                'i_am_ready': i_am_ready # ✅ Tell frontend I am ready
             })
             
     return jsonify(kitchen_queue)
@@ -277,7 +282,8 @@ def add_kb():
     user = User.query.get(current_user_id)
     # Check Ban Status
     if user.is_banned_from_kb:
-        return jsonify({'error': 'You are banned from adding Knowledge Base entries.'}), 403
+        # Use 400 to prevent frontend auto-logout (which listens for 403)
+        return jsonify({'error': 'You are banned from adding Knowledge Base entries.'}), 400
     new_entry = KnowledgeBase(
         keywords=data['keywords'],
         answer=data['answer'],
