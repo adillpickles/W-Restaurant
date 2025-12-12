@@ -242,6 +242,8 @@ const ManagerHome = () => {
               : 'bg-white text-gray-700 hover:bg-gray-100'
           }`}
         >
+          🚩 AI Flags ({flaggedAI.length})
+        </button>
           <button
           onClick={() => setActiveTab('deletion_requests')}
           className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
@@ -249,8 +251,6 @@ const ManagerHome = () => {
           }`}
         >
           🗑️ Deletion Requests
-        </button>
-          🚩 AI Flags ({flaggedAI.length})
         </button>
       </div>
 
