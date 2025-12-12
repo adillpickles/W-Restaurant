@@ -104,6 +104,13 @@ const Menu = () => {
       if (err.response?.data?.warning_issued) {
         alert(`❌ ORDER REJECTED: ${err.response.data.error}\n\n⚠️ ${err.response.data.message}\nTotal Warnings: ${err.response.data.current_warnings}`);
         const updatedUser = { ...user, warnings: err.response.data.current_warnings };
+        // If user is banned (403), force immediate cleanup
+        if (err.response.status === 403) {
+            localStorage.clear();
+            window.location.href = '/login';
+            return;
+        }
+
         if (err.response?.data?.demote_vip) updatedUser.role = 'customer';
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);

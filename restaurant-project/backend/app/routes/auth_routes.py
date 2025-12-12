@@ -108,8 +108,9 @@ def login():
             'wallet': user.wallet_balance,
             'warnings': user.warnings,
             'vip_status': user.role == 'vip',
-            'vip_orders_count': user.vip_orders_count, # ADDED
-            'points': user.points, # NEW
+            'orders_count': user.orders_count, # Required for New User Discount
+            'vip_orders_count': user.vip_orders_count,
+            'points': user.points,
             'salary': user.salary,
             'rating': user.avg_rating    # Added
         }

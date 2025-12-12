@@ -37,9 +37,12 @@ def get_pending_bids():
     
     for o in orders:
         if o.bids.count() > 0:
+            # Handle deleted customer to prevent crash
+            customer_name = o.customer.username if o.customer else "Unknown (Deleted)"
+            
             result.append({
                 'order_id': o.id,
-                'customer': o.customer.username,
+                'customer': customer_name,
                 'bids': [{'id': b.id, 'driver': b.delivery_person_id, 'amount': b.amount} for b in o.bids]
             })
     return jsonify(result)
@@ -65,10 +68,18 @@ def assign_driver():
 
     # FIX: Check if customer can afford this bid (Prevent Negative Wallet)
     customer = order.customer
-    if not order.is_free_delivery and customer.wallet_balance < winning_bid.amount:
-        return jsonify({
-            'error': f'Customer cannot afford this delivery fee (${winning_bid.amount}). Balance: ${customer.wallet_balance}'
-        }), 400
+    
+    # Handle deleted customer
+    if customer:
+        if not order.is_free_delivery and customer.wallet_balance < winning_bid.amount:
+            return jsonify({
+                'error': f'Customer cannot afford this delivery fee (${winning_bid.amount}). Balance: ${customer.wallet_balance}'
+            }), 400
+    else:
+        # Optional: Prevent assignment if customer is gone, or allow it to clear the queue.
+        # Allowing it for now, but noting it in memo.
+        if not data.get('memo'):
+             order.manager_memo = "Customer deleted during bidding."
         
     # Assign
     order.status = 'ASSIGNED'
@@ -78,7 +89,7 @@ def assign_driver():
 
     # FIX: Deduct Delivery Fee
     # If the user does NOT have free delivery, charge them for this bid.
-    if not order.is_free_delivery:
+    if not order.is_free_delivery and order.customer:
         customer = order.customer
         # Note: This might drive balance negative if they didn't account for delivery
         # The requirements don't specify handling "Reckless" here, just at order placement.
@@ -655,6 +666,8 @@ def handle_deletion(req_id):
             cleanup_banned_user_assets(target_user.id)
         else:
             # Normal deletion
+            # Clean up orders first to prevent ghost orders in bidding
+            cleanup_banned_user_assets(target_user.id)
             db.session.delete(target_user)
             
         db.session.delete(req) # Remove request

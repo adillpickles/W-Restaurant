@@ -31,8 +31,8 @@ api.interceptors.response.use(
     const isLoginRequest = error.config.url.includes('/login');
     
     if (error.response && (error.response.status === 401 || error.response.status === 403) && !isLoginRequest) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      // Explicitly clear everything to prevent "Half-Login" state
+      localStorage.clear();
       window.location.href = '/login';
     }
     return Promise.reject(error);

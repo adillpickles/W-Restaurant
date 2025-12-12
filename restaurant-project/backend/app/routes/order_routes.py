@@ -98,6 +98,15 @@ def place_order():
         # 3 Warnings -> Pending Ban (Not instant delete)
         if user.role == 'customer' and user.warnings >= 3:
             user.role = 'pending_ban' # New state
+            
+            # Create Deletion Request so Manager sees it in the list
+            from app.models import DeletionRequest
+            existing_req = DeletionRequest.query.filter_by(user_id=user.id).first()
+            if not existing_req:
+                # Create a system-generated deletion request
+                sys_req = DeletionRequest(user_id=user.id, reason="SYSTEM AUTO-BAN: User exceeded 3 warnings (Reckless Behavior).")
+                db.session.add(sys_req)
+
             db.session.commit()
             return jsonify({'error': 'Account suspended due to 3 warnings. Manager will review for deregistration.'}), 403
             
