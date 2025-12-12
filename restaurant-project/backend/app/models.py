@@ -18,6 +18,10 @@ class User(db.Model):
     
     # Role: 'visitor', 'customer', 'vip', 'manager', 'chef', 'delivery'
     role = db.Column(db.String(20), default='visitor')
+
+    # User Settings
+    address = db.Column(db.String(200))
+    profile_pic = db.Column(db.String(255)) 
     
     # Financials
     wallet_balance = db.Column(db.Float, default=0.0)
@@ -35,6 +39,7 @@ class User(db.Model):
     # Reputation System
     warnings = db.Column(db.Integer, default=0) # 3 warnings = Deregistered
     is_blacklisted = db.Column(db.Boolean, default=False)
+    is_banned_from_kb = db.Column(db.Boolean, default=False) 
     
     # HR / Employee Specifics 
     salary = db.Column(db.Float, default=0.0)
@@ -100,6 +105,9 @@ class Order(db.Model):
     
     # Manager Override Memo 
     manager_memo = db.Column(db.String(200)) 
+    
+    # Track which chefs marked ready
+    ready_chefs = db.Column(db.String(200), default="")
 
     # Driver Rating for this specific order
     driver_rating = db.Column(db.Float)
@@ -108,6 +116,14 @@ class Order(db.Model):
     # Items
     items = db.relationship('Dish', secondary=order_items, backref=db.backref('in_orders', lazy='dynamic'))
     bids = db.relationship('Bid', backref='order', lazy='dynamic', cascade="all, delete-orphan")
+
+class DeletionRequest(db.Model): # ✅ Point 9
+    __tablename__ = 'deletion_requests'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    reason = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User', backref=db.backref('deletion_request', uselist=False))
 
 class Bid(db.Model):
     __tablename__ = 'bids'
@@ -122,6 +138,7 @@ class Complaint(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     filer_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     target_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id')) 
     description = db.Column(db.Text)
     
     # Logic: VIP complaints count x2 weight 
@@ -138,6 +155,7 @@ class Compliment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     filer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     target_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id')) # ✅ Point 6
     description = db.Column(db.Text, nullable=False)
     weight = db.Column(db.Integer, default=1)  # 2 for VIP filers
     status = db.Column(db.String(20), default='PENDING')  # PENDING, APPROVED, REJECTED

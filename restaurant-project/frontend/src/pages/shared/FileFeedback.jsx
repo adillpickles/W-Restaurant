@@ -9,13 +9,13 @@ const FileFeedback = () => {
   const [targets, setTargets] = useState([]);
   const [formData, setFormData] = useState({ target_id: '', description: '' });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
 
   useEffect(() => {
     fetchHistory();
+    // eslint-disable-next-line
   }, []);
 
   const fetchHistory = async () => {
@@ -33,9 +33,11 @@ const FileFeedback = () => {
             // Normalize data to match customer history format for the dropdown
             data = res.data.map(o => ({ 
                 id: o.id, 
-                total: o.pay, // Use pay as total for driver view
+                total: o.pay, 
                 date: 'Recent', 
-                description: `Customer: ${o.customer} (${o.address})` // Custom label
+                description: `Customer: ${o.customer} (${o.address})`,
+                customer_id: o.customer_id, // Ensure backend returns this
+                items: o.items || [] 
             }));
         } 
         else if (user.role === 'chef' || user.role === 'demoted_chef') {
@@ -45,14 +47,13 @@ const FileFeedback = () => {
                 id: o.id,
                 total: 0, 
                 date: o.date,
-                description: `Customer: ${o.customer} (Items: ${o.items.join(', ')})`
+                description: `Customer: ${o.customer}`,
+                customer_id: o.customer ? o.customer_id : null, // ✅ Handle null
+                items: o.items || []
             }));
         }
-
         setOrders(data);
-    } catch (err) {
-        console.error("Failed to load history");
-    }
+    } catch (err) { console.error(err); }
   };
 
   // When order changes, populate target options
@@ -68,26 +69,28 @@ const FileFeedback = () => {
         const options = [];
         
         // Logic for Staff Complaining/Complimenting Customer
-        if (user.role === 'chef' || user.role === 'delivery') {
-            options.push({ 
-                id: order.customer_id, 
-                role: order.customer_role || 'customer', 
-                label: `${order.customer} (Customer)` 
-            });
+        if (['chef', 'delivery', 'demoted_chef', 'demoted_delivery'].includes(user.role)) {
+             if(order.customer_id) {
+                 options.push({ id: order.customer_id, label: `Customer` });
+             } else {
+                 options.push({ id: null, label: "Unknown Customer (Deleted)" });
+             }
         }
         
         // Logic for Customer Complaining/Complimenting Staff
-        else if (user.role === 'customer' || user.role === 'vip') {
+        else {
              // Add Driver
             if (order.delivery_person_id) {
                 options.push({ id: order.delivery_person_id, role: 'delivery', label: `Driver for Order #${order.id}` });
             }
             // Add Chefs
-            const uniqueChefIds = [...new Set(order.items.map(item => item.chef_id).filter(id => id))];
-            uniqueChefIds.forEach(chefId => {
-                const itemNames = order.items.filter(item => item.chef_id === chefId).map(item => item.name);
-                options.push({ id: chefId, role: 'chef', label: `Chef (Made: ${itemNames.join(', ')})` });
-            });
+            if (order.items && Array.isArray(order.items)) {
+                const uniqueChefIds = [...new Set(order.items.map(item => item.chef_id).filter(id => id))];
+                uniqueChefIds.forEach(chefId => {
+                    const itemNames = order.items.filter(item => item.chef_id === chefId).map(item => item.name);
+                    options.push({ id: chefId, role: 'chef', label: `Chef (Made: ${itemNames.join(', ')})` });
+                });
+            }
         }
         
         setTargets(options);

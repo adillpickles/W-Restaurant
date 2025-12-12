@@ -8,7 +8,8 @@ const ManagerHome = () => {
   const [compliments, setCompliments] = useState([]);
   const [pendingBids, setPendingBids] = useState([]);
   const [pendingUsers, setPendingUsers] = useState([]);
-  const [flaggedAI, setFlaggedAI] = useState([]); // ✅ NEW
+  const [flaggedAI, setFlaggedAI] = useState([]);
+  const [deletionRequests, setDeletionRequests] = useState([]);
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState({ revenue: 0, orders: 0 });
   const [newEmployee, setNewEmployee] = useState({ username: '', email: '', password: '', role: 'chef', salary: '' });
@@ -56,6 +57,9 @@ const ManagerHome = () => {
       setPendingUsers(pendingRes.data);
       setFlaggedAI(aiRes.data);
       setStats(statsRes.data);
+      
+      const delRes = await api.get('/manager/deletion_requests');
+      setDeletionRequests(delRes.data);
     } catch (err) {
       console.error('Failed to fetch data:', err);
     }
@@ -238,6 +242,14 @@ const ManagerHome = () => {
               : 'bg-white text-gray-700 hover:bg-gray-100'
           }`}
         >
+          <button
+          onClick={() => setActiveTab('deletion_requests')}
+          className={`px-6 py-3 rounded-lg font-bold whitespace-nowrap transition ${
+            activeTab === 'deletion_requests' ? 'bg-primary-red text-white shadow-lg' : 'bg-white text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          🗑️ Deletion Requests
+        </button>
           🚩 AI Flags ({flaggedAI.length})
         </button>
       </div>
@@ -703,7 +715,11 @@ const ManagerHome = () => {
                   <div className="mt-4 flex justify-between items-center">
                        {flag.kb_author_id && (
                            <button 
-                             onClick={() => handleFireEmployee(flag.kb_author_id, "KB Author")}
+                             onClick={async () => {
+                                 if(!window.confirm("Ban this user from KB?")) return;
+                                 await api.post(`/manager/ban_kb_author/${flag.kb_author_id}`);
+                                 alert("User banned from KB");
+                             }}
                              className="text-xs bg-red-600 text-white px-3 py-1 rounded font-bold hover:bg-red-700"
                            >
                              🔥 Ban Author (ID: {flag.kb_author_id})
@@ -715,6 +731,34 @@ const ManagerHome = () => {
               ))}
             </div>
           )}
+          {/* Deletion Requests Tab */}
+      {activeTab === 'deletion_requests' && (
+        <div>
+            <h2 className="text-2xl font-bold mb-6 text-gray-800">Account Deletion & Bans</h2>
+            {deletionRequests.length === 0 ? <p className="text-gray-500">No pending requests.</p> : (
+                <div className="space-y-4">
+                    {deletionRequests.map(req => (
+                        <div key={req.id} className="bg-white p-6 rounded-xl shadow border border-red-200 flex justify-between items-center">
+                            <div>
+                                <h3 className="font-bold text-lg text-red-800">{req.username}</h3>
+                                <p className="text-gray-600">{req.reason}</p>
+                            </div>
+                            <div className="flex gap-2">
+                                <button onClick={async () => {
+                                    await api.post(`/manager/handle_deletion/${req.id}`, {action: 'APPROVE'});
+                                    fetchData();
+                                }} className="bg-red-600 text-white px-4 py-2 rounded font-bold">Confirm Delete/Ban</button>
+                                <button onClick={async () => {
+                                    await api.post(`/manager/handle_deletion/${req.id}`, {action: 'REJECT'});
+                                    fetchData();
+                                }} className="bg-gray-500 text-white px-4 py-2 rounded font-bold">Dismiss/Reset</button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+      )}
         </div>
       )}
 

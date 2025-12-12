@@ -95,10 +95,11 @@ def place_order():
 
             vip_demotion_message = "You are no longer VIP for having 2 warnings."
 
-        # CHECK: Standard Customer Deregistration (3 Warnings)
+        # 3 Warnings -> Pending Ban (Not instant delete)
         if user.role == 'customer' and user.warnings >= 3:
-            user.is_blacklisted = True
-            user.role = 'deregistered'
+            user.role = 'pending_ban' # New state
+            db.session.commit()
+            return jsonify({'error': 'Account suspended due to 3 warnings. Manager will review for deregistration.'}), 403
             
             # Cleanup Logic
             # 1. Cancel Bids (Safety check)
@@ -171,7 +172,8 @@ def place_order():
     new_order = Order(
         customer_id=user.id,
         total_amount=total_price,
-        delivery_address=data.get('address', 'Pickup'),
+        # Use user's saved address if not provided
+        delivery_address=data.get('address') or user.address or 'Pickup',
         status='BIDDING',  # Goes to bidding queue immediately
         is_free_delivery=is_free
     )

@@ -114,34 +114,43 @@ def login():
 def update_account():
     current_user_id = get_jwt_identity()
     user = User.query.get(int(current_user_id))
-    
     data = request.json
     
-    if 'username' in data and data['username']:
-        if len(data['username']) < 3: return jsonify({'error': 'Username too short'}), 400
+    if data.get('username') and len(data['username']) >= 3:
         user.username = data['username']
-        
-    if 'password' in data and data['password']:
-        if len(data['password']) < 6: return jsonify({'error': 'Password too short'}), 400
+    if data.get('password') and len(data['password']) >= 6:
         user.set_password(data['password'])
-
-    # Delivery Address update (stored in user model? No, usually in Order, but we can add a default)
-    # For this demo, we assume the user updates their "default" address which frontend sends on order.
-    # We will just return success as "Address Updated" (Client side storage update)
+    
+    # Update Address
+    if data.get('address'):
+        user.address = data['address']
         
+    # Update Profile Pic
+    if data.get('profile_pic'):
+        user.profile_pic = data['profile_pic']
+
     db.session.commit()
-    return jsonify({'message': 'Account updated successfully', 'username': user.username})
+    return jsonify({
+        'message': 'Account updated successfully', 
+        'username': user.username,
+        'address': user.address,
+        'profile_pic': user.profile_pic
+    })
 
 @auth_bp.route('/delete_account', methods=['DELETE'])
 @jwt_required()
-def delete_account():
+def request_delete_account():
+    # Request Deletion instead of instant delete
     current_user_id = get_jwt_identity()
     user = User.query.get(int(current_user_id))
     
-    # Mock refund by setting balance to zero before deletion
-    if user.wallet_balance > 0:
-        user.wallet_balance = 0.0 # Mocking refund, preventing negative balance errors
-    
-    db.session.delete(user)
+    from app.models import DeletionRequest
+    existing = DeletionRequest.query.filter_by(user_id=user.id).first()
+    if existing:
+        return jsonify({'error': 'Deletion request already pending.'}), 400
+        
+    req = DeletionRequest(user_id=user.id, reason="User requested deletion")
+    db.session.add(req)
     db.session.commit()
-    return jsonify({'message': 'Account deleted and balance cleared.'})
+    
+    return jsonify({'message': 'Deletion request submitted to Manager.'})

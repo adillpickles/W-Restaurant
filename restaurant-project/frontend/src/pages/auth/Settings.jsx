@@ -22,12 +22,12 @@ const Settings = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure? This cannot be undone.")) return;
+    if (!window.confirm("Request account deletion?")) return;
     try {
-      await api.delete('/auth/delete_account');
-      localStorage.clear();
-      navigate('/login');
-    } catch (err) { alert("Failed to delete"); }
+      const res = await api.delete('/auth/delete_account');
+      alert(res.data.message);
+      // Don't clear storage immediately, wait for manager approval
+    } catch (err) { alert("Failed to request deletion"); }
   };
 
   return (
@@ -41,6 +41,14 @@ const Settings = () => {
         <div>
           <label className="block text-sm font-bold mb-1">New Password (Optional)</label>
           <input className="w-full border p-2 rounded" type="password" placeholder="******" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
+        </div>
+        <div>
+          <label className="block text-sm font-bold mb-1">Default Delivery Address</label>
+          <input className="w-full border p-2 rounded" value={formData.address || ''} onChange={e => setFormData({...formData, address: e.target.value})} />
+        </div>
+        <div>
+          <label className="block text-sm font-bold mb-1">Profile Picture URL</label>
+          <input className="w-full border p-2 rounded" value={formData.profile_pic || ''} onChange={e => setFormData({...formData, profile_pic: e.target.value})} />
         </div>
         <button className="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">Update Profile</button>
       </form>

@@ -31,11 +31,6 @@ const Navbar = () => {
     navigate('/');
   };
 
-  // Don't show Navbar on Login/Register pages for a cleaner look
-  if (location.pathname === '/login' || location.pathname === '/register') {
-    return null;
-  }
-
   return (
     <nav className="bg-glass-white backdrop-blur-md border-b border-white/20 sticky top-0 z-50 px-6 py-4 flex justify-between items-center shadow-sm">
       <Link to="/" className="text-2xl font-bold text-gray-800 tracking-tight">

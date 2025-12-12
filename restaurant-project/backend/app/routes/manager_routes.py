@@ -557,3 +557,80 @@ def approve_user():
         return jsonify({'message': 'User registration rejected and removed.'}), 200
         
     return jsonify({'error': 'Invalid action'}), 400
+
+@manager_bp.route('/ban_kb_author/<int:user_id>', methods=['POST'])
+@jwt_required()
+def ban_kb_author(user_id):
+    """Ban from KB only."""
+    user = _get_current_user()
+    if user.role != 'manager': return jsonify({'error': 'Unauthorized'}), 403
+    
+    target = User.query.get(user_id)
+    if target:
+        target.is_banned_from_kb = True
+        db.session.commit()
+        return jsonify({'message': f'User {target.username} banned from KB.'})
+    return jsonify({'error': 'User not found'}), 404
+
+@manager_bp.route('/deletion_requests', methods=['GET'])
+@jwt_required()
+def get_deletion_requests():
+    """Get pending deletion requests."""
+    user = _get_current_user()
+    if user.role != 'manager': return jsonify({'error': 'Unauthorized'}), 403
+    
+    from app.models import DeletionRequest
+    reqs = DeletionRequest.query.all()
+    return jsonify([{'id': r.id, 'username': r.user.username, 'reason': r.reason, 'user_id': r.user_id} for r in reqs])
+
+@manager_bp.route('/handle_deletion/<int:req_id>', methods=['POST'])
+@jwt_required()
+def handle_deletion(req_id):
+    """Approve/Reject Deletion/Ban."""
+    user = _get_current_user()
+    if user.role != 'manager': return jsonify({'error': 'Unauthorized'}), 403
+    
+    from app.models import DeletionRequest
+    req = DeletionRequest.query.get(req_id)
+    action = request.json.get('action') # 'APPROVE', 'REJECT'
+    
+    if not req: return jsonify({'error': 'Request not found'}), 404
+    
+    target_user = req.user
+    
+    if action == 'APPROVE':
+        # Clear funds (Mock Refund)
+        target_user.wallet_balance = 0.0
+        # If it was a ban request (3 warnings), blacklist them
+        if target_user.role == 'pending_ban':
+            target_user.role = 'deregistered'
+            target_user.is_blacklisted = True
+            cleanup_banned_user_assets(target_user.id)
+        else:
+            # Normal deletion
+            db.session.delete(target_user)
+            
+        db.session.delete(req) # Remove request
+        db.session.commit()
+        return jsonify({'message': 'User account processed.'})
+        
+    elif action == 'REJECT':
+        if target_user.role == 'pending_ban':
+            # Reset warnings if manager shows mercy
+            target_user.warnings = 0
+            target_user.role = 'customer'
+            
+        db.session.delete(req)
+        db.session.commit()
+        return jsonify({'message': 'Request rejected/Dismissed.'})
+        
+@manager_bp.route('/reset_warnings/<int:user_id>', methods=['POST'])
+@jwt_required()
+def reset_warnings(user_id):
+    """Manager deletes warnings."""
+    user = _get_current_user()
+    if user.role != 'manager': return jsonify({'error': 'Unauthorized'}), 403
+    target = User.query.get(user_id)
+    target.warnings = 0
+    db.session.commit()
+    return jsonify({'message': 'Warnings reset.'})

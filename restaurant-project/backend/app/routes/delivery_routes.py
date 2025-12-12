@@ -18,13 +18,19 @@ def get_available_orders():
     # Find orders in 'BIDDING' status
     orders = Order.query.filter_by(status='BIDDING').all()
     
-    return jsonify([{
-        'id': o.id,
-        'address': o.delivery_address,
-        'total': o.total_amount,
-        'customer': o.customer.username,
-        'date': o.created_at.strftime('%Y-%m-%d %H:%M')
-    } for o in orders])
+    # ✅ FIX: Handle deleted customers in available orders
+    results = []
+    for o in orders:
+        # Check if customer exists to prevent crash
+        customer_name = o.customer.username if o.customer else "Unknown (Account Deleted)"
+        results.append({
+            'id': o.id,
+            'address': o.delivery_address,
+            'total': o.total_amount,
+            'customer': customer_name,
+            'date': o.created_at.strftime('%Y-%m-%d %H:%M')
+        })
+    return jsonify(results)
 
 @delivery_bp.route('/bid', methods=['POST'])
 @jwt_required()
@@ -74,15 +80,19 @@ def my_deliveries():
     current_user_id = int(get_jwt_identity())
     orders = Order.query.filter_by(delivery_person_id=current_user_id).all()
     
-    return jsonify([{
-        'id': o.id,
-        'address': o.delivery_address,
-        'status': o.status,
-        'pay': o.winning_bid_amount,
-        'customer': o.customer.username,
-        'customer_id': o.customer_id, # Customer ID for targets
-        'items': [{'id': i.id, 'name': i.name, 'chef_id': i.chef_id} for i in o.items] # Item list for Chef IDs
-    } for o in orders])
+    results = []
+    for o in orders:
+        customer_name = o.customer.username if o.customer else "Unknown"
+        results.append({
+            'id': o.id,
+            'address': o.delivery_address,
+            'status': o.status,
+            'pay': o.winning_bid_amount,
+            'customer': customer_name,
+            'customer_id': o.customer_id,
+            'items': [{'id': i.id, 'name': i.name, 'chef_id': i.chef_id} for i in o.items]
+        })
+    return jsonify(results)
 
 @delivery_bp.route('/update_status', methods=['POST'])
 @jwt_required()

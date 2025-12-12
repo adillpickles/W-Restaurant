@@ -86,6 +86,7 @@ def get_chef_history():
              history.append({
                 'id': o.id,
                 'customer': o.customer.username,
+                'customer_id': o.customer.id, # ✅ ADDED for feedback target
                 'date': o.created_at.strftime('%Y-%m-%d'),
                 'items': [i.name for i in o.items if i.id in my_dish_ids]
              })
@@ -95,23 +96,42 @@ def get_chef_history():
 @jwt_required()
 def mark_ready(order_id):
     """
-    Chef marks an order as cooked and ready for pickup.
-    Status Flow: ASSIGNED -> READY
+    ✅ Point 2: Granular Chef Ready Logic.
+    Order is only READY when ALL chefs involved have marked it.
     """
     claims = get_jwt()
-    if claims.get('role') not in ['chef', 'demoted_chef']:
-        return jsonify({'error': 'Unauthorized'}), 403
-
+    if claims.get('role') not in ['chef', 'demoted_chef']: return jsonify({'error': 'Unauthorized'}), 403
+    
+    current_chef_id = int(get_jwt_identity())
     order = Order.query.get(order_id)
-    if not order:
-        return jsonify({'error': 'Order not found'}), 404
+    if not order: return jsonify({'error': 'Order not found'}), 404
+    
+    # 1. Identify all distinct chefs involved in this order
+    chef_ids = set()
+    for item in order.items:
+        if item.chef_id: chef_ids.add(str(item.chef_id))
+    
+    # 2. Check if current chef is involved
+    if str(current_chef_id) not in chef_ids:
+        return jsonify({'error': 'You do not have dishes in this order.'}), 400
         
-    if order.status != 'ASSIGNED':
-        return jsonify({'error': 'Order must be ASSIGNED to a driver before marking ready.'}), 400
+    # 3. Update ready_chefs list
+    # stored as "1,2,5"
+    current_ready = set(order.ready_chefs.split(',')) if order.ready_chefs else set()
+    current_ready.add(str(current_chef_id))
+    # Remove empty strings if any
+    current_ready.discard('')
+    order.ready_chefs = ",".join(current_ready)
+    
+    # 4. Check if ALL chefs are ready
+    if current_ready.issuperset(chef_ids):
+        order.status = 'READY'
+        msg = "Order is fully COOKED and READY for pickup!"
+    else:
+        msg = "You marked your part ready. Waiting for other chefs."
         
-    order.status = 'READY'
     db.session.commit()
-    return jsonify({'message': f'Order #{order.id} marked as READY for pickup.'})
+    return jsonify({'message': msg, 'status': order.status})
 
 @staff_bp.route('/toggle_availability/<int:dish_id>', methods=['POST'])
 @jwt_required()
@@ -254,6 +274,10 @@ def add_kb():
         return jsonify({'error': 'Profanity detected!'}), 400
 
     current_user_id = int(get_jwt_identity())
+    user = User.query.get(current_user_id)
+    # Check Ban Status
+    if user.is_banned_from_kb:
+        return jsonify({'error': 'You are banned from adding Knowledge Base entries.'}), 403
     new_entry = KnowledgeBase(
         keywords=data['keywords'],
         answer=data['answer'],

@@ -59,15 +59,12 @@ def file_complaint():
     if target_id == user.id:
         return jsonify({'error': 'You cannot file a complaint against yourself'}), 400
     
-    # ✅ NEW: Check for OPEN/PENDING duplicate complaints by this user against this target
-    existing_open_complaint = Complaint.query.filter_by(
-        filer_id=user.id,
-        target_id=target_id,
-        status='OPEN'
-    ).first()
-    
-    if existing_open_complaint:
-        return jsonify({'error': 'You already have an open complaint against this person. Please wait for a manager to resolve it.'}), 400
+    # Prevent duplicate complaint per order
+    # (Assuming order_id is passed in data)
+    order_id = data.get('order_id')
+    if order_id:
+        existing = Complaint.query.filter_by(filer_id=user.id, target_id=target_id, order_id=order_id).first()
+        if existing: return jsonify({'error': 'You have already complained about this person for this order.'}), 400
     
     # ✅ FIXED: Validate complaint direction - include demoted roles
     if user.role in ['customer', 'vip']:
@@ -85,9 +82,8 @@ def file_complaint():
     new_complaint = Complaint(
         filer_id=user.id,
         target_id=target_id,
+        order_id=data.get('order_id'), # ✅ Save order_id
         description=description,
-        weight=weight,
-        status='OPEN'
     )
     
     db.session.add(new_complaint)
@@ -274,9 +270,8 @@ def file_compliment():
     new_compliment = Compliment(
         filer_id=user.id,
         target_id=target_id,
+        order_id=data.get('order_id'), # Save order_id
         description=description,
-        weight=weight,
-        status='PENDING'
     )
     
     db.session.add(new_compliment)

@@ -99,6 +99,8 @@ const KnowledgeBase = () => {
           ) : (
             entries.map(item => (
               <div key={item.id} className="bg-white p-6 rounded-xl shadow border border-gray-200 hover:shadow-md transition relative group">
+                {/* Only Manager can delete, prevent Driver crash */}
+                {JSON.parse(localStorage.getItem('user'))?.role === 'manager' && (
                 <button 
                   onClick={() => handleDelete(item.id)}
                   className="absolute top-4 right-4 text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition"
@@ -106,6 +108,7 @@ const KnowledgeBase = () => {
                 >
                   🗑️
                 </button>
+                )}
                 <div className="mb-2">
                   <span className="bg-purple-100 text-purple-800 text-xs font-bold px-2 py-1 rounded uppercase tracking-wide">
                     Keywords
